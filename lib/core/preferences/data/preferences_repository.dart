@@ -1,7 +1,10 @@
+import 'package:logging/logging.dart';
+
 import '../../utils/exceptions.dart';
 import '../../utils/result.dart';
 import '../domain/preferences_model.dart';
 import '../domain/preferences_repository_interface.dart';
+import '../domain/preferences_save_status.dart';
 import 'data_sources/local_preferences_data_source.dart';
 import 'data_sources/remote_preferences_data_source.dart';
 
@@ -9,10 +12,9 @@ class PreferencesRepositoryImpl implements PreferencesRepositoryInterface {
   final RemotePreferencesDataSource _remoteDataSource;
   final LocalPreferencesDataSource _localDataSource;
 
-  const PreferencesRepositoryImpl(
-    this._remoteDataSource, 
-    this._localDataSource
-  );
+  final Logger _logger = Logger('PreferencesRepositoryImpl');
+
+  PreferencesRepositoryImpl(this._remoteDataSource, this._localDataSource);
 
   // Load
   //   a. If there is no connection, it should load the local preferences.
@@ -36,17 +38,25 @@ class PreferencesRepositoryImpl implements PreferencesRepositoryInterface {
 
   // Local First Strategy
   //
-  // INFO: We could add that locally we save if the preferences were saved on the
-  // server correctly, if not, we could retry when the user opens the app again
-  // or when we know there is connection.
+  // NOTE: We could add that locally we save if the preferences were saved on the
+  //  server correctly, if not, we could retry when the user opens the app again
+  //  or when we know there is connection.
   @override
-  Future<Result<void>> save(Preferences prefs) async {
+  Future<Result<PreferencesSaveStatus>> save(Preferences prefs) async {
     try {
       await _localDataSource.save(prefs);
-      await _remoteDataSource.save(prefs);
-      return Ok(null);
-    } on NetworkException catch (e) {
-      return Error(e);
+    } catch (e, stackTrace) {
+      _logger.severe('Local save failed: $e', e, stackTrace);
+      return Error(e is Exception ? e : Exception(e.toString()));
     }
+
+    try {
+      await _remoteDataSource.save(prefs);
+    } on Exception catch (e) {
+      _logger.warning("Remote save failed (ignored): $e");
+      return Ok(PreferencesSaveStatus.remoteFailed);
+    }
+
+    return Ok(PreferencesSaveStatus.synced);
   }
 }

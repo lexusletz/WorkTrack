@@ -457,6 +457,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'SAVE CHANGES'**
   String get settingsSaveLabel;
+
+  /// Snackbar shown when preferences could not be saved locally
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save preferences on this device.'**
+  String get preferencesSaveLocalFailed;
+
+  /// Snackbar shown when preferences were saved locally but remote sync failed
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device, but couldn\'t sync with the server.'**
+  String get preferencesSaveRemoteFailed;
+
+  /// Snackbar shown when preferences were saved successfully
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences saved.'**
+  String get preferencesSaveSynced;
+
+  /// Small indicator shown when local preferences are not synced with server
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced'**
+  String get preferencesNotSynced;
 }
 
 class _AppLocalizationsDelegate

@@ -6,22 +6,28 @@ import '../data/data_sources/remote_preferences_data_source.dart';
 import '../data/preferences_repository.dart';
 import '../domain/preferences_model.dart';
 import '../domain/preferences_repository_interface.dart';
+import '../domain/preferences_save_status.dart';
 
 final sharedPrefsProvider = Provider<SharedPreferences>((_) {
   throw UnimplementedError();
 });
 
-final localPreferencesRepositoryProvider = Provider<LocalPreferencesDataSource>((ref) {
-  final prefs = ref.watch(sharedPrefsProvider);
+final localPreferencesRepositoryProvider = Provider<LocalPreferencesDataSource>(
+  (ref) {
+    final prefs = ref.watch(sharedPrefsProvider);
 
-  return LocalPreferencesDataSource(prefs);
-});
+    return LocalPreferencesDataSource(prefs);
+  },
+);
 
-final remotePreferencesRepositoryProvider = Provider<RemotePreferencesDataSource>((ref) {
-  return RemotePreferencesDataSource();
-});
+final remotePreferencesRepositoryProvider =
+    Provider<RemotePreferencesDataSource>((ref) {
+      return RemotePreferencesDataSource();
+    });
 
-final preferencesRepositoryProvider = Provider<PreferencesRepositoryInterface>((ref) {
+final preferencesRepositoryProvider = Provider<PreferencesRepositoryInterface>((
+  ref,
+) {
   final local = ref.watch(localPreferencesRepositoryProvider);
   final remote = ref.watch(remotePreferencesRepositoryProvider);
 
@@ -31,35 +37,57 @@ final preferencesRepositoryProvider = Provider<PreferencesRepositoryInterface>((
 class PreferencesNotifier extends AsyncNotifier<Preferences> {
   @override
   Future<Preferences> build() async {
-      final prefsResult = await ref.watch(preferencesRepositoryProvider).load();
+    final prefsResult = await ref.watch(preferencesRepositoryProvider).load();
 
-      switch (prefsResult) {
-        case Ok<Preferences>():
-          return prefsResult.value;
-        case Error<Preferences>():
-          return Preferences.defaults;
-      }
+    switch (prefsResult) {
+      case Ok<Preferences>():
+        return prefsResult.value;
+      case Error<Preferences>():
+        return Preferences.defaults;
+    }
   }
 
-  Future<void> savePreferences(Preferences next) async {
-    state = AsyncData(next);
+  /// Saves [next] and returns whether it was persisted locally.
+  ///
+  /// Returns `true` when data was persisted locally ([PreferencesSaveStatus.synced]
+  /// or [PreferencesSaveStatus.remoteFailed]), and `false` only when the local
+  /// write failed. Callers may close the screen on a remote-sync failure because
+  /// the local data is already saved.
+  Future<bool> savePreferences(Preferences next) async {
+    final status = ref.read(preferencesSaveStatusProvider.notifier);
+    status.clear();
 
     final result = await ref.read(preferencesRepositoryProvider).save(next);
 
     switch (result) {
-      case Ok():
+      case Ok<PreferencesSaveStatus>():
+        status.set(result.value);
         state = AsyncData(next);
-        break;
+        return result.value == PreferencesSaveStatus.synced ||
+            result.value == PreferencesSaveStatus.remoteFailed;
 
-      case Error():
-        state = AsyncError<Preferences>(result.error, StackTrace.current);
-
-        state = AsyncData(next);
-        break;
+      case Error<PreferencesSaveStatus>():
+        status.set(PreferencesSaveStatus.localFailed);
+        return false;
     }
   }
 }
 
-final preferencesProvider = AsyncNotifierProvider<PreferencesNotifier, Preferences>(
-  PreferencesNotifier.new,
-);
+final preferencesProvider =
+    AsyncNotifierProvider<PreferencesNotifier, Preferences>(
+      PreferencesNotifier.new,
+    );
+
+class PreferencesSaveStatusNotifier extends Notifier<PreferencesSaveStatus?> {
+  @override
+  PreferencesSaveStatus? build() => null;
+
+  void set(PreferencesSaveStatus status) => state = status;
+
+  void clear() => state = null;
+}
+
+final preferencesSaveStatusProvider =
+    NotifierProvider<PreferencesSaveStatusNotifier, PreferencesSaveStatus?>(
+      PreferencesSaveStatusNotifier.new,
+    );

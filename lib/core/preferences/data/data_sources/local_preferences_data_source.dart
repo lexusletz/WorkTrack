@@ -20,6 +20,9 @@ class LocalPreferencesDataSource {
   }
 
   Future<void> save(Preferences prefs) async {
-    await _prefs.setString(_key, prefs.toJsonString());
+    final saved = await _prefs.setString(_key, prefs.toJsonString());
+    if (!saved) {
+      throw Exception('Failed to persist preferences locally');
+    }
   }
 }
