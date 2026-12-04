@@ -239,5 +239,21 @@
     "settingsSaveLabel": "SAVE CHANGES",
     "@settingsSaveLabel": {
         "description": "Save button in the preferences screen"
+    },
+    "preferencesSaveLocalFailed": "Couldn't save preferences on this device.",
+    "@preferencesSaveLocalFailed": {
+        "description": "Snackbar shown when preferences could not be saved locally"
+    },
+    "preferencesSaveRemoteFailed": "Saved on this device, but couldn't sync with the server.",
+    "@preferencesSaveRemoteFailed": {
+        "description": "Snackbar shown when preferences were saved locally but remote sync failed"
+    },
+    "preferencesSaveSynced": "Preferences saved.",
+    "@preferencesSaveSynced": {
+        "description": "Snackbar shown when preferences were saved successfully"
+    },
+    "preferencesNotSynced": "Not synced",
+    "@preferencesNotSynced": {
+        "description": "Small indicator shown when local preferences are not synced with server"
     }
 }

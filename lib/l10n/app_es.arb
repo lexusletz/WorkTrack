@@ -107,6 +107,22 @@
     "settingsSaveLabel": "GUARDAR CAMBIOS",
     "@settingsSaveLabel": {
         "description": "Botón de guardar en la pantalla de preferencias"
+    },
+    "preferencesSaveLocalFailed": "No se pudieron guardar las preferencias en este dispositivo.",
+    "@preferencesSaveLocalFailed": {
+        "description": "Mensaje cuando no se pudieron guardar las preferencias localmente"
+    },
+    "preferencesSaveRemoteFailed": "Se guardó en este dispositivo, pero no se pudo sincronizar con el servidor.",
+    "@preferencesSaveRemoteFailed": {
+        "description": "Mensaje cuando se guardó localmente pero falló la sincronización remota"
+    },
+    "preferencesSaveSynced": "Preferencias guardadas.",
+    "@preferencesSaveSynced": {
+        "description": "Mensaje cuando las preferencias se guardaron correctamente"
+    },
+    "preferencesNotSynced": "Sin sincronizar",
+    "@preferencesNotSynced": {
+        "description": "Indicador cuando las preferencias locales no están sincronizadas con el servidor"
     }
 }
 
