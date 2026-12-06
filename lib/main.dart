@@ -12,6 +12,7 @@ import 'core/updater/updater_providers.dart';
 import 'core/utils/globals.dart';
 import 'features/dashboard/dashboard_screen.dart';
 import 'features/preferences/widgets/preferences_listener.dart';
+import 'features/updater/updater_host.dart';
 import 'core/worklog/worklog_model.dart';
 import 'core/worklog/worklog_providers.dart';
 import 'l10n/app_localizations.dart';
@@ -93,7 +94,7 @@ class WorkTrackApp extends ConsumerWidget {
       ],
       supportedLocales: AppLocalizations.supportedLocales,
       theme: theme,
-      home: DashboardScreen(),
+      home: const UpdaterHost(child: DashboardScreen()),
       builder: (context, child) {
         return PreferencesListener(child: child ?? SizedBox.shrink());
       },
