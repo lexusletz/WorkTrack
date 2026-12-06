@@ -5,8 +5,11 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:logging/logging.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 import 'core/forecast/now_refresher.dart';
 import 'core/notifications/notification_repository.dart';
+import 'core/notifications/notification_scheduler.dart';
 import 'core/preferences/providers/preferences_providers.dart';
 import 'core/theme/app_theme.dart';
 import 'core/updater/updater_providers.dart';
@@ -22,23 +25,16 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final results = await Future.wait([
-    // FIXME: Move this to when the user really needs to enable notifications,
-    //       or when we ask for it
-    //
+    _initTimeZones(),
     NotificationRepository.initialize(),
     SharedPreferences.getInstance(),
     _initHive(),
     PackageInfo.fromPlatform(),
   ]);
 
-  // FIXME: We could do the same as in line 8-9. We only use this when programing
-  //        notification, so, why load it on the first start?
-  //
-  // tz.initializeTimeZones();
-
-  final prefs = results[1] as SharedPreferences;
-  final worklogBox = results[2] as Box<WorkLog>;
-  final packageInfo = results[3] as PackageInfo;
+  final prefs = results[2] as SharedPreferences;
+  final worklogBox = results[3] as Box<WorkLog>;
+  final packageInfo = results[4] as PackageInfo;
 
   Logger.root.level = Level.ALL;
   Logger.root.onRecord.listen((record) {
@@ -73,6 +69,18 @@ void main() async {
   );
 }
 
+Future<void> _initTimeZones() async {
+  tzdata.initializeTimeZones();
+  // Best-effort local location: tz.local defaults to UTC unless we set it.
+  // Without a platform timezone name (flutter_timezone not available), we
+  // fall back to UTC, which keeps scheduling functional.
+  try {
+    tz.setLocalLocation(tz.getLocation(DateTime.now().timeZoneName));
+  } catch (_) {
+    // leave tz.local as UTC
+  }
+}
+
 Future<Box<WorkLog>> _initHive() async {
   await Hive.initFlutter();
   Hive.registerAdapter(WorkLogAdapter());
@@ -95,7 +103,9 @@ class WorkTrackApp extends ConsumerWidget {
       ],
       supportedLocales: AppLocalizations.supportedLocales,
       theme: theme,
-      home: const NowRefresher(child: UpdaterHost(child: DashboardScreen())),
+      home: const NotificationScheduler(
+        child: NowRefresher(child: UpdaterHost(child: DashboardScreen())),
+      ),
       builder: (context, child) {
         return PreferencesListener(child: child ?? SizedBox.shrink());
       },

@@ -16,17 +16,15 @@ class NotificationRepository {
     _plugin = FlutterLocalNotificationsPlugin();
 
     const iosSettings = IOSInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
-      requestSoundPermission: true,
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
     );
 
     const initSettings = InitializationSettings(iOS: iosSettings);
 
     await _plugin!.initialize(settings: initSettings);
     _initialized = true;
-
-    await requestNotificationPermission();
   }
 
   static Future<void> requestNotificationPermission() async {
@@ -47,6 +45,15 @@ class NotificationRepository {
     required AppLocalizations l10n,
   }) async {
     if (_plugin == null) return;
+
+    final status = await Permission.notification.status;
+    if (!status.isGranted) {
+      final requested = await Permission.notification.request();
+      if (!requested.isGranted) {
+        debugPrint('Notification permission denied; skipping reinstall reminder.');
+        return;
+      }
+    }
 
     final prefs = await SharedPreferences.getInstance();
     final savedExpiration = prefs.getInt('expiration_timestamp');
