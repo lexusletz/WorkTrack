@@ -21,7 +21,7 @@ class DayEditorPanel extends ConsumerStatefulWidget {
 }
 
 class _DayEditorPanelState extends ConsumerState<DayEditorPanel> {
-  bool _initialized = false;
+  DateTime? _initializedFor;
   double _hours = 0;
 
   Future<void> _save(DateTime day) async {
@@ -40,19 +40,26 @@ class _DayEditorPanelState extends ConsumerState<DayEditorPanel> {
     }
 
     if (!mounted) return;
-    Navigator.of(context).pop();
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      CustomSnackbar(text: 'Guardado').showSnackbar(context);
+    }
   }
 
   @override
   void initState() {
     super.initState();
+    ref.listen(selectedDayProvider, (_, _) => _loadInitialHours());
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadInitialHours());
   }
 
   void _loadInitialHours() {
-    if (!mounted || _initialized) return;
+    if (!mounted) return;
     final selectedDay = ref.read(selectedDayProvider);
     if (selectedDay == null) return;
+
+    if (_initializedFor == selectedDay) return;
 
     final settings = ref.read(preferencesProvider);
     final month = DateTime(selectedDay.year, selectedDay.month);
@@ -69,8 +76,12 @@ class _DayEditorPanelState extends ConsumerState<DayEditorPanel> {
     );
 
     setState(() {
-      _initialized = true;
+      _hours = 0;
+      _initializedFor = null;
+    });
+    setState(() {
       _hours = log?.hoursWorked ?? settings.value!.dailyTargetHours;
+      _initializedFor = selectedDay;
     });
   }
 
@@ -96,11 +107,12 @@ class _DayEditorPanelState extends ConsumerState<DayEditorPanel> {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final equivalence = _hours * hourPrice;
 
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           Align(
             alignment: Alignment.center,
             child: Container(
@@ -169,6 +181,7 @@ class _DayEditorPanelState extends ConsumerState<DayEditorPanel> {
           if (Platform.isIOS) SizedBox(height: 20),
         ],
       ),
-    );
+    ),
+  );
   }
 }
