@@ -50,7 +50,7 @@ class _DayEditorPanelState extends ConsumerState<DayEditorPanel> {
   @override
   void initState() {
     super.initState();
-    ref.listen(selectedDayProvider, (_, _) => _loadInitialHours());
+    ref.listenManual(selectedDayProvider, (_, _) => _loadInitialHours());
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadInitialHours());
   }
 
