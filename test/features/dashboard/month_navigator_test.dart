@@ -10,7 +10,7 @@ void main() {
   testWidgets('initial label shows current month/year', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [nowProvider.overrideWithValue(DateTime(2026, 6, 15))],
+        overrides: [nowProvider.overrideWith((ref) => DateTime(2026, 6, 15))],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -24,7 +24,7 @@ void main() {
 
   testWidgets('tapping next advances browsed month', (tester) async {
     final container = ProviderContainer(
-      overrides: [nowProvider.overrideWithValue(DateTime(2026, 6, 15))],
+      overrides: [nowProvider.overrideWith((ref) => DateTime(2026, 6, 15))],
     );
     addTearDown(container.dispose);
     await tester.pumpWidget(
@@ -46,7 +46,7 @@ void main() {
 
   testWidgets('tapping prev moves to previous month', (tester) async {
     final container = ProviderContainer(
-      overrides: [nowProvider.overrideWithValue(DateTime(2026, 6, 15))],
+      overrides: [nowProvider.overrideWith((ref) => DateTime(2026, 6, 15))],
     );
     addTearDown(container.dispose);
     await tester.pumpWidget(
@@ -68,7 +68,7 @@ void main() {
 
   testWidgets('month change resets selectedDay to null', (tester) async {
     final container = ProviderContainer(
-      overrides: [nowProvider.overrideWithValue(DateTime(2026, 6, 15))],
+      overrides: [nowProvider.overrideWith((ref) => DateTime(2026, 6, 15))],
     );
     addTearDown(container.dispose);
     container.read(selectedDayProvider.notifier).state = DateTime(2026, 6, 10);
