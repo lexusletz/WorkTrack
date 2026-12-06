@@ -204,4 +204,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get preferencesNotSynced => 'Not synced';
+
+  @override
+  String get preferencesLoadFailed => 'Couldn\'t load settings';
+
+  @override
+  String get settingsRetryLabel => 'Retry';
 }

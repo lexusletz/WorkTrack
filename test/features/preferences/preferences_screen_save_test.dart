@@ -12,7 +12,11 @@ import 'package:worktrack/core/updater/updater_providers.dart';
 import 'package:worktrack/core/utils/globals.dart';
 import 'package:worktrack/core/utils/result.dart';
 import 'package:worktrack/features/preferences/preferences_screen.dart';
+import 'package:worktrack/features/preferences/widgets/currency_symbol_section.dart';
+import 'package:worktrack/features/preferences/widgets/options_section.dart';
+import 'package:worktrack/features/preferences/widgets/preferences_form.dart';
 import 'package:worktrack/features/preferences/widgets/preferences_listener.dart';
+import 'package:worktrack/features/preferences/widgets/working_days_section.dart';
 import 'package:worktrack/l10n/app_localizations.dart';
 import 'package:worktrack/l10n/app_localizations_en.dart';
 
@@ -27,6 +31,16 @@ class _FakePreferencesRepository implements PreferencesRepositoryInterface {
   Result<Preferences> loadResult = const Ok(Preferences.defaults);
   Result<PreferencesSaveStatus> saveResult;
 
+  /// When set, [load] returns this future instead of [loadResult]. Used to keep
+  /// a load in flight so the loading gate can be exercised.
+  Completer<Result<Preferences>>? pendingLoad;
+  int loadCalls = 0;
+
+  /// When true, the next [load] throws instead of returning a `Result`. A
+  /// thrown exception (unlike an `Error` result) reaches `AsyncError`, because
+  /// `PreferencesNotifier.build` turns `Error` results into defaults.
+  bool failNextLoad = false;
+
   /// When set, [save] returns this future instead of [saveResult]. Used to keep
   /// a save in flight so the double-tap guard can be exercised.
   _PendingSave? pendingSave;
@@ -34,7 +48,16 @@ class _FakePreferencesRepository implements PreferencesRepositoryInterface {
   final List<Preferences> saveCalls = <Preferences>[];
 
   @override
-  Future<Result<Preferences>> load() async => loadResult;
+  Future<Result<Preferences>> load() {
+    loadCalls++;
+    if (failNextLoad) {
+      failNextLoad = false;
+      return Future<Result<Preferences>>.error(Exception('load failed'));
+    }
+    final pending = pendingLoad;
+    if (pending != null) return pending.future;
+    return Future<Result<Preferences>>.value(loadResult);
+  }
 
   @override
   Future<Result<PreferencesSaveStatus>> save(Preferences prefs) {
@@ -74,12 +97,17 @@ class _OpenPreferencesHarness extends StatelessWidget {
 /// localization delegates and the global [PreferencesListener] in `builder`.
 Future<ProviderContainer> _pumpApp(
   WidgetTester tester,
-  _FakePreferencesRepository fake,
-) async {
+  _FakePreferencesRepository fake, {
+  bool awaitLoad = true,
+  bool disableRetry = false,
+}) async {
   scaffoldMessengerKey.currentState?.clearSnackBars();
 
   await tester.pumpWidget(
     ProviderScope(
+      // Riverpod retries failed providers automatically (200ms+). Disable it
+      // when a test asserts the AsyncError panel so the retry is deterministic.
+      retry: disableRetry ? (_, _) => null : null,
       overrides: [
         preferencesRepositoryProvider.overrideWithValue(fake),
         // AppFooter watches this provider; it throws UnimplementedError unless
@@ -112,17 +140,26 @@ Future<ProviderContainer> _pumpApp(
     listen: false,
   );
 
-  // PreferencesScreen.initState reads preferencesProvider synchronously, so the
-  // load must be resolved before the screen is pushed.
-  await container.read(preferencesProvider.future);
-  await tester.pumpAndSettle();
+  if (awaitLoad) {
+    // PreferencesScreen now gates on the async load. Awaiting the provider
+    // keeps existing tests deterministic without relying on pump timing.
+    await container.read(preferencesProvider.future);
+    await tester.pumpAndSettle();
+  }
 
   return container;
 }
 
-Future<void> _openScreen(WidgetTester tester) async {
+Future<void> _openScreen(WidgetTester tester, {bool settle = true}) async {
   await tester.tap(find.text('open preferences'));
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    // Route transition; do not settle while an indeterminate spinner may be
+    // animating on the destination screen.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+  }
   expect(find.byType(PreferencesScreen), findsOneWidget);
 }
 
@@ -232,4 +269,283 @@ void main() {
       expect(find.byType(PreferencesScreen), findsNothing);
     },
   );
+
+  testWidgets(
+    'while load is pending shows loading indicator and does not render editable form',
+    (tester) async {
+      final fake = _FakePreferencesRepository();
+      fake.pendingLoad = Completer<Result<Preferences>>();
+
+      await _pumpApp(tester, fake, awaitLoad: false);
+      await _openScreen(tester, settle: false);
+
+      expect(
+        find.byKey(const Key('preferencesLoadingIndicator')),
+        findsOneWidget,
+      );
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text(l10n.settingsSaveLabel), findsNothing);
+      expect(fake.saveCalls, isEmpty);
+    },
+  );
+
+  testWidgets(
+    'screen mounted before the load resolves renders the loaded values once it completes',
+    (tester) async {
+      const loaded = Preferences(
+        hourlyRate: 12.34,
+        dailyTargetHours: 6,
+        currency: '€',
+        workingDays: [1, 3, 5],
+      );
+      final fake = _FakePreferencesRepository()..loadResult = Ok(loaded);
+      fake.pendingLoad = Completer<Result<Preferences>>();
+
+      // Issue #13: mount the screen while the load is still pending. The old
+      // implementation read `preferencesProvider.value ?? defaults` in
+      // initState, so it rendered an editable form with defaults and never
+      // applied the values that arrived afterwards.
+      await _pumpApp(tester, fake, awaitLoad: false);
+      await _openScreen(tester, settle: false);
+
+      expect(
+        find.byKey(const Key('preferencesLoadingIndicator')),
+        findsOneWidget,
+      );
+      expect(find.byType(TextField), findsNothing);
+
+      fake.pendingLoad!.complete(const Ok(loaded));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PreferencesForm), findsOneWidget);
+      expect(
+        find.byKey(const Key('preferencesLoadingIndicator')),
+        findsNothing,
+      );
+
+      final textField = tester.widget<TextField>(find.byType(TextField));
+      expect(textField.controller?.text, '12.34');
+
+      final workingDays = tester.widget<WorkingDaysSection>(
+        find.byType(WorkingDaysSection),
+      );
+      expect(workingDays.selectedWorkingDays, [1, 3, 5]);
+
+      final currency = tester.widget<CurrencySymbolSection>(
+        find.byType(CurrencySymbolSection),
+      );
+      expect(currency.selectedSymbol, '€');
+
+      final options = tester.widget<OptionsSection>(
+        find.byType(OptionsSection),
+      );
+      expect(options.isActive, isFalse);
+      expect(fake.saveCalls, isEmpty);
+    },
+  );
+
+  testWidgets(
+    'resolved non-default preferences are shown and form starts clean',
+    (tester) async {
+      final loaded = const Preferences(
+        hourlyRate: 12.34,
+        dailyTargetHours: 6,
+        currency: '€',
+        workingDays: [1, 3, 5],
+      );
+      final fake = _FakePreferencesRepository()..loadResult = Ok(loaded);
+
+      await _pumpApp(tester, fake);
+      await _openScreen(tester);
+
+      final textField = tester.widget<TextField>(find.byType(TextField));
+      expect(textField.controller?.text, '12.34');
+
+      final workingDays = tester.widget<WorkingDaysSection>(
+        find.byType(WorkingDaysSection),
+      );
+      expect(workingDays.selectedWorkingDays, [1, 3, 5]);
+
+      final currency = tester.widget<CurrencySymbolSection>(
+        find.byType(CurrencySymbolSection),
+      );
+      expect(currency.selectedSymbol, '€');
+
+      final options = tester.widget<OptionsSection>(
+        find.byType(OptionsSection),
+      );
+      expect(options.isActive, isFalse);
+      expect(fake.saveCalls, isEmpty);
+    },
+  );
+
+  testWidgets('save after resolution uses loaded values, not defaults', (
+    tester,
+  ) async {
+    final loaded = const Preferences(
+      hourlyRate: 12.34,
+      dailyTargetHours: 6,
+      currency: '€',
+      workingDays: [1, 3, 5],
+    );
+    final fake = _FakePreferencesRepository(
+      saveResult: const Ok(PreferencesSaveStatus.synced),
+    )..loadResult = Ok(loaded);
+
+    await _pumpApp(tester, fake);
+    await _openScreen(tester);
+
+    await tester.enterText(find.byType(TextField), '15');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(l10n.settingsSaveLabel));
+    await tester.pumpAndSettle();
+
+    expect(fake.saveCalls, hasLength(1));
+    expect(fake.saveCalls.single, loaded.copyWith(hourlyRate: 15.0));
+    expect(find.byType(PreferencesScreen), findsNothing);
+  });
+
+  testWidgets(
+    'in-progress draft survives a provider invalidation while the screen is open',
+    (tester) async {
+      final loaded = const Preferences(
+        hourlyRate: 12.34,
+        dailyTargetHours: 6,
+        currency: '€',
+        workingDays: [1, 3, 5],
+      );
+      final fake = _FakePreferencesRepository()..loadResult = Ok(loaded);
+
+      final container = await _pumpApp(tester, fake);
+      await _openScreen(tester);
+
+      await tester.enterText(find.byType(TextField), '15');
+      await tester.pumpAndSettle();
+
+      // Start a new load that stays in flight, then invalidate the provider.
+      // Riverpod keeps the previous AsyncData while refreshing, so the gate must
+      // keep the form mounted instead of flashing the loading spinner.
+      fake.pendingLoad = Completer<Result<Preferences>>();
+      container.invalidate(preferencesProvider);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(PreferencesForm), findsOneWidget);
+      expect(
+        find.byKey(const Key('preferencesLoadingIndicator')),
+        findsNothing,
+      );
+      expect(find.byType(TextField), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller?.text,
+        '15',
+      );
+
+      // Resolving with different data must not clobber the user's draft
+      // (PreferencesForm has no didUpdateWidget hydration by design).
+      fake.pendingLoad!.complete(
+        const Ok(
+          Preferences(
+            hourlyRate: 20,
+            dailyTargetHours: 4,
+            currency: r'$',
+            workingDays: [2],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PreferencesForm), findsOneWidget);
+      expect(
+        find.byKey(const Key('preferencesLoadingIndicator')),
+        findsNothing,
+      );
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller?.text,
+        '15',
+      );
+      expect(fake.saveCalls, isEmpty);
+    },
+  );
+
+  testWidgets('disposing the screen during a pending load does not throw', (
+    tester,
+  ) async {
+    final fake = _FakePreferencesRepository();
+    fake.pendingLoad = Completer<Result<Preferences>>();
+
+    await _pumpApp(tester, fake, awaitLoad: false);
+    await _openScreen(tester, settle: false);
+
+    expect(
+      find.byKey(const Key('preferencesLoadingIndicator')),
+      findsOneWidget,
+    );
+
+    // Pop the route while the load future is still pending.
+    Navigator.of(tester.element(find.byType(PreferencesScreen))).pop();
+    // Do not pumpAndSettle here: the spinner is still on screen during the
+    // reverse transition. Pump fixed frames until the route is disposed.
+    for (
+      var i = 0;
+      i < 20 && find.byType(PreferencesScreen).evaluate().isNotEmpty;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.byType(PreferencesScreen), findsNothing);
+
+    // Completing after disposal must not call setState on a disposed widget.
+    fake.pendingLoad!.complete(const Ok(Preferences.defaults));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(fake.loadCalls, 1);
+  });
+
+  testWidgets('load error shows a non-editable panel and Retry reloads', (
+    tester,
+  ) async {
+    final loaded = const Preferences(
+      hourlyRate: 12.34,
+      dailyTargetHours: 6,
+      currency: '€',
+      workingDays: [1, 3, 5],
+    );
+    final fake = _FakePreferencesRepository()
+      ..loadResult = Ok(loaded)
+      ..failNextLoad = true;
+
+    // Do not await the provider future here: the first load must fail when the
+    // screen mounts, so the gate renders the AsyncError panel.
+    await _pumpApp(tester, fake, awaitLoad: false, disableRetry: true);
+    await _openScreen(tester);
+
+    expect(find.text(l10n.preferencesLoadFailed), findsOneWidget);
+    expect(find.text(l10n.settingsRetryLabel), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byType(OptionsSection), findsNothing);
+    expect(fake.loadCalls, 1);
+
+    await tester.tap(find.text(l10n.settingsRetryLabel));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.preferencesLoadFailed), findsNothing);
+    expect(find.byType(PreferencesForm), findsOneWidget);
+    expect(fake.loadCalls, 2);
+
+    final textField = tester.widget<TextField>(find.byType(TextField));
+    expect(textField.controller?.text, '12.34');
+
+    final workingDays = tester.widget<WorkingDaysSection>(
+      find.byType(WorkingDaysSection),
+    );
+    expect(workingDays.selectedWorkingDays, [1, 3, 5]);
+
+    final currency = tester.widget<CurrencySymbolSection>(
+      find.byType(CurrencySymbolSection),
+    );
+    expect(currency.selectedSymbol, '€');
+  });
 }

@@ -255,5 +255,13 @@
     "preferencesNotSynced": "Not synced",
     "@preferencesNotSynced": {
         "description": "Small indicator shown when local preferences are not synced with server"
+    },
+    "preferencesLoadFailed": "Couldn't load settings",
+    "@preferencesLoadFailed": {
+        "description": "Shown when the preferences screen fails to load stored preferences"
+    },
+    "settingsRetryLabel": "Retry",
+    "@settingsRetryLabel": {
+        "description": "Retry button shown when loading preferences fails"
     }
 }

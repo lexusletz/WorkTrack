@@ -481,6 +481,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not synced'**
   String get preferencesNotSynced;
+
+  /// Shown when the preferences screen fails to load stored preferences
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load settings'**
+  String get preferencesLoadFailed;
+
+  /// Retry button shown when loading preferences fails
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get settingsRetryLabel;
 }
 
 class _AppLocalizationsDelegate
