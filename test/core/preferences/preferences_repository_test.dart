@@ -10,6 +10,7 @@ import 'package:worktrack/core/utils/result.dart';
 
 /// Remote data source double: no HTTP is performed.
 class _FakeRemotePreferencesDataSource extends RemotePreferencesDataSource {
+  _FakeRemotePreferencesDataSource() : super('http://localhost:8080/preferences');
   bool throwNetworkExceptionOnSave = false;
   Exception? saveException;
   int saveCalls = 0;

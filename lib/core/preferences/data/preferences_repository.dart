@@ -9,7 +9,7 @@ import 'data_sources/local_preferences_data_source.dart';
 import 'data_sources/remote_preferences_data_source.dart';
 
 class PreferencesRepositoryImpl implements PreferencesRepositoryInterface {
-  final RemotePreferencesDataSource _remoteDataSource;
+  final RemotePreferencesDataSource? _remoteDataSource;
   final LocalPreferencesDataSource _localDataSource;
 
   final Logger _logger = Logger('PreferencesRepositoryImpl');
@@ -23,6 +23,9 @@ class PreferencesRepositoryImpl implements PreferencesRepositoryInterface {
   //      server and save them locally.
   @override
   Future<Result<Preferences>> load() async {
+    if (_remoteDataSource == null || !_remoteDataSource.isEnabled) {
+      return Result.ok(await _localDataSource.load());
+    }
     try {
       final remotePrefs = await _remoteDataSource.load();
       await _localDataSource.save(remotePrefs);
@@ -48,6 +51,10 @@ class PreferencesRepositoryImpl implements PreferencesRepositoryInterface {
     } catch (e, stackTrace) {
       _logger.severe('Local save failed: $e', e, stackTrace);
       return Error(e is Exception ? e : Exception(e.toString()));
+    }
+
+    if (_remoteDataSource == null || !_remoteDataSource.isEnabled) {
+      return Ok(PreferencesSaveStatus.synced);
     }
 
     try {

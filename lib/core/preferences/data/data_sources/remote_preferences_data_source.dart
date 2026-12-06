@@ -1,19 +1,24 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
 
 import '../../../utils/exceptions.dart';
 import '../../domain/preferences_model.dart';
 
-const _BASE_URL = "http://localhost:8080/preferences";
-
 class RemotePreferencesDataSource {
+  final String baseUrl;
   final Logger logger = Logger('RemotePreferencesRepository');
+
+  RemotePreferencesDataSource(this.baseUrl);
+
+  bool get isEnabled => baseUrl.isNotEmpty && (!kReleaseMode || Uri.tryParse(baseUrl)?.scheme == 'https');
 
   Future<Preferences> load() async {
     try {
-      final url = Uri.parse(_BASE_URL);
+      final url = Uri.parse(baseUrl);
 
       logger.info("PREFERENCES | gettings preferences from server");
 
@@ -45,7 +50,7 @@ class RemotePreferencesDataSource {
 
   Future<void> save(Preferences prefs) async {
     try {
-      final url = Uri.parse(_BASE_URL);
+      final url = Uri.parse(baseUrl);
 
       logger.info("PREFERENCES | sending to the server: ${prefs.toJsonString()}");
 

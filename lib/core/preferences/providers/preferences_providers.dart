@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../utils/result.dart';
@@ -21,8 +22,11 @@ final localPreferencesRepositoryProvider = Provider<LocalPreferencesDataSource>(
 );
 
 final remotePreferencesRepositoryProvider =
-    Provider<RemotePreferencesDataSource>((ref) {
-      return RemotePreferencesDataSource();
+    Provider<RemotePreferencesDataSource?>((ref) {
+      const url = String.fromEnvironment('REMOTE_PREFERENCES_URL', defaultValue: '');
+      if (url.isEmpty) return null;
+      if (kReleaseMode && Uri.tryParse(url)?.scheme != 'https') return null;
+      return RemotePreferencesDataSource(url);
     });
 
 final preferencesRepositoryProvider = Provider<PreferencesRepositoryInterface>((
