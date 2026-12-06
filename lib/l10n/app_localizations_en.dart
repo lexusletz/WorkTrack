@@ -115,7 +115,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Synchronization not available on this platform';
 
   @override
-  String get updateDialogTitle => 'Update Available - ';
+  String updateDialogTitle(String version) {
+    return 'Update Available - $version';
+  }
 
   @override
   String get goalLabel => 'GOAL';
@@ -210,4 +212,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsRetryLabel => 'Retry';
+
+  @override
+  String get equivalentLabel => 'EQUIVALENT TO';
+
+  @override
+  String get confirmLabel => 'CONFIRM';
+
+  @override
+  String get errorSavingWorkLog => 'Error saving work log';
+
+  @override
+  String get savedLabel => 'Saved';
+
+  @override
+  String get hoursLabel => 'HOURS';
+
+  @override
+  String get madeWithLabel => 'MADE WITH ♥ BY JORDY PINOS';
+
+  @override
+  String versionLabel(String version) {
+    return 'VERSION V$version';
+  }
+
+  @override
+  String updateDialogBody(String version) {
+    return 'Version $version is available. Do you want to update now?';
+  }
+
+  @override
+  String get updateLaterLabel => 'Later';
+
+  @override
+  String get updateNowLabel => 'Update now';
 }

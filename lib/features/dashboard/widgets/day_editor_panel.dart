@@ -35,7 +35,7 @@ class _DayEditorPanelState extends ConsumerState<DayEditorPanel> {
       }
     } catch (e) {
       if (!mounted) return;
-      CustomSnackbar(text: "Error saving work log").showSnackbar(context);
+      CustomSnackbar(text: AppLocalizations.of(context)!.errorSavingWorkLog).showSnackbar(context);
       return;
     }
 
@@ -43,7 +43,7 @@ class _DayEditorPanelState extends ConsumerState<DayEditorPanel> {
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     } else {
-      CustomSnackbar(text: 'Guardado').showSnackbar(context);
+      CustomSnackbar(text: AppLocalizations.of(context)!.savedLabel).showSnackbar(context);
     }
   }
 
@@ -143,7 +143,7 @@ class _DayEditorPanelState extends ConsumerState<DayEditorPanel> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                "EQUIVALE A",
+                AppLocalizations.of(context)!.equivalentLabel,
                 style: TextStyle(color: const Color(0xFF9aa59e)),
               ),
               TextNumberAnimation(
@@ -172,7 +172,7 @@ class _DayEditorPanelState extends ConsumerState<DayEditorPanel> {
               ),
               child: Center(
                 child: Text(
-                  "CONFIRMAR",
+                  AppLocalizations.of(context)!.confirmLabel,
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),

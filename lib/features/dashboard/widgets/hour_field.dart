@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/app_localizations.dart';
 import 'text_number_animation.dart';
 
 class HourField extends ConsumerStatefulWidget {
@@ -48,7 +49,7 @@ class _HourFieldState extends ConsumerState<HourField> {
               Column(
                 children: [
                   Text(
-                    "HORAS",
+                    AppLocalizations.of(context)!.hoursLabel,
                     style: TextStyle(
                       color: colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.bold,

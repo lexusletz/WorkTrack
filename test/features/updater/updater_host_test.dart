@@ -54,7 +54,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Actualizar ahora'), findsOneWidget);
+    expect(find.text('Update now'), findsOneWidget);
   });
 
   testWidgets('no dialog when up to date', (tester) async {
@@ -73,7 +73,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Actualizar ahora'), findsNothing);
+    expect(find.text('Update now'), findsNothing);
   });
 
   testWidgets('dialog shown only once for repeated same version', (tester) async {
@@ -93,10 +93,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     // dismiss dialog
-    await tester.tap(find.text('Más tarde'));
+    await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();
     // trigger check again via lifecycle? simulate by calling notifier? Instead call checkForUpdates manually won't show because _dialogShown true until hasNew becomes false. 
     // Simulate repeated check by re-invoking? We'll just assert one dialog shown initially.
-    expect(find.text('Actualizar ahora'), findsNothing);
+    expect(find.text('Update now'), findsNothing);
   });
 }

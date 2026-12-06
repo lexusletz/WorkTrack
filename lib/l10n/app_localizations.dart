@@ -311,8 +311,8 @@ abstract class AppLocalizations {
   /// Title of the update dialog
   ///
   /// In en, this message translates to:
-  /// **'Update Available - '**
-  String get updateDialogTitle;
+  /// **'Update Available - {version}'**
+  String updateDialogTitle(String version);
 
   /// Label for the goal amount
   ///
@@ -493,6 +493,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get settingsRetryLabel;
+
+  /// Label for equivalent amount section
+  ///
+  /// In en, this message translates to:
+  /// **'EQUIVALENT TO'**
+  String get equivalentLabel;
+
+  /// Confirm button label
+  ///
+  /// In en, this message translates to:
+  /// **'CONFIRM'**
+  String get confirmLabel;
+
+  /// Snackbar shown when saving a work log fails
+  ///
+  /// In en, this message translates to:
+  /// **'Error saving work log'**
+  String get errorSavingWorkLog;
+
+  /// Snackbar shown after a successful save on wide layouts
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get savedLabel;
+
+  /// Label above the hours input
+  ///
+  /// In en, this message translates to:
+  /// **'HOURS'**
+  String get hoursLabel;
+
+  /// Footer credit line
+  ///
+  /// In en, this message translates to:
+  /// **'MADE WITH ♥ BY JORDY PINOS'**
+  String get madeWithLabel;
+
+  /// Footer version label
+  ///
+  /// In en, this message translates to:
+  /// **'VERSION V{version}'**
+  String versionLabel(String version);
+
+  /// Body of the update available dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} is available. Do you want to update now?'**
+  String updateDialogBody(String version);
+
+  /// Dismiss update dialog button
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get updateLaterLabel;
+
+  /// Confirm update dialog button
+  ///
+  /// In en, this message translates to:
+  /// **'Update now'**
+  String get updateNowLabel;
 }
 
 class _AppLocalizationsDelegate
