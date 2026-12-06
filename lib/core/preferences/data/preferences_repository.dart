@@ -28,7 +28,11 @@ class PreferencesRepositoryImpl implements PreferencesRepositoryInterface {
     }
     try {
       final remotePrefs = await _remoteDataSource.load();
-      await _localDataSource.save(remotePrefs);
+      try {
+        await _localDataSource.save(remotePrefs);
+      } catch (e, stackTrace) {
+        _logger.warning('Local cache write failed (ignored): $e', e, stackTrace);
+      }
 
       return Result.ok(remotePrefs);
     } on NetworkException catch (_) {
