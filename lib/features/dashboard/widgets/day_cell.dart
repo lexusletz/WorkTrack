@@ -61,7 +61,7 @@ class DayCell extends StatelessWidget {
                 ),
               ),
               Spacer(),
-              if (hoursWorked != null && hoursWorked != null && hoursWorked! > 0)
+              if (hoursWorked != null && hoursWorked! > 0)
                 Container(
                   width: 6,
                   height: 6,

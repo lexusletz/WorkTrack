@@ -14,10 +14,10 @@ class AmountsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final forecastAsync = ref.watch(forecastProvider);
-    final settinsAsync = ref.watch(preferencesProvider);
+    final settingsAsync = ref.watch(preferencesProvider);
     final l10n = AppLocalizations.of(context)!;
 
-    final symbol = settinsAsync.value?.currency ?? r'$';
+    final symbol = settingsAsync.value?.currency ?? r'$';
 
     return forecastAsync.when(
       loading: () => CircularProgressIndicator(),

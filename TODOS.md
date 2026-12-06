@@ -1,13 +1,9 @@
 # TODOs / FIXMEs
 
-## `lib/features/dashboard/widgets/amounts_section.dart:36`
+## `lib/features/preferences/widgets/options_section.dart:61`
 - **Type:** TODO
-- **Description:** `"18d"` está hardcodeado como subtítulo de "REMAINING". Debería calcular los días restantes reales del forecast.
+- **Description:** Add an animation when the remote-failed status section appears, so it doesn't just pop in.
 
-## `lib/features/dashboard/widgets/accumulated_section.dart:89`
-- **Type:** TODO
-- **Description:** Faltan animaciones de carga en la sección de progreso acumulado. El `LinearProgressIndicator` en estado `loading` no tiene transición.
-
-## `lib/features/dashboard/widgets/day_editor_panel.dart:135`
-- **Type:** FIX
-- **Description:** `signed: true` en el `TextInputType.numberWithOptions` permite valores negativos, pero el `validator` chequea `n < 0`. Se dejó como fix rápido, hay que quitarlo.
+## `lib/features/preferences/widgets/hourly_rate_section.dart:70`
+- **Type:** FIXME
+- **Description:** When the hourly rate field is empty, block the update and show an informational message under the field instead of silently returning.
