@@ -29,7 +29,7 @@ class UpdaterRepository {
       final downloadUrl = decodedResponse['download_url'] as String;
       final newVersionString = decodedResponse['version'] as String;
 
-      final isNewer = _VersionInfo.fromString(
+      final isNewer = VersionInfo.fromString(
         newVersionString,
       ).isNewerThan(currentVersion);
 
@@ -75,38 +75,68 @@ class UpdaterRepository {
     );
   }
 
-  _VersionInfo _getLocalVersion() {
-    return _VersionInfo.fromString(_packageInfo.version);
+  VersionInfo _getLocalVersion() {
+    return VersionInfo.fromString(_packageInfo.version);
   }
 }
 
-class _VersionInfo {
-  int _major;
-  int _minor;
-  int _patch;
+class VersionInfo {
+  final int major;
+  final int minor;
+  final int patch;
 
-  _VersionInfo(this._major, this._minor, this._patch);
+  static final Logger _logger = Logger('UpdaterRepository');
 
-  bool isNewerThan(final _VersionInfo other) {
-    if (_major > other._major) return true;
-    if (_minor > other._minor) return true;
-    if (_patch > other._patch) return true;
+  VersionInfo(this.major, this.minor, this.patch);
 
-    return false;
+  bool isNewerThan(final VersionInfo other) {
+    if (major != other.major) return major > other.major;
+    if (minor != other.minor) return minor > other.minor;
+    return patch > other.patch;
   }
 
-  factory _VersionInfo.fromString(String version) {
-    // Remove the prefix 'v' if it exists
-    if (version.startsWith('v')) {
-      version = version.substring(1);
+  @override
+  bool operator ==(Object other) =>
+      other is VersionInfo &&
+      other.major == major &&
+      other.minor == minor &&
+      other.patch == patch;
+
+  @override
+  int get hashCode => Object.hash(major, minor, patch);
+
+  factory VersionInfo.fromString(String version) {
+    try {
+      // Strip leading 'v' or 'V'.
+      var v = version.trim();
+      if (v.startsWith('v') || v.startsWith('V')) {
+        v = v.substring(1);
+      }
+
+      // Handle empty string.
+      if (v.isEmpty) {
+        return VersionInfo(0, 0, 0);
+      }
+
+      // Split off build metadata and pre-release.
+      v = v.split('+').first.split('-').first;
+
+      if (v.isEmpty) {
+        return VersionInfo(0, 0, 0);
+      }
+
+      final parts = v.split('.');
+      int parsePart(int i) {
+        if (i >= parts.length) return 0;
+        final p = parts[i].trim();
+        if (p.isEmpty) return 0;
+        return int.parse(p);
+      }
+
+      return VersionInfo(parsePart(0), parsePart(1), parsePart(2));
+    } catch (e, st) {
+      _logger.warning('Failed to parse version "$version": $e', e, st);
+      return VersionInfo(0, 0, 0);
     }
-
-    final parts = version.split('.');
-
-    return _VersionInfo(
-      int.parse(parts[0]),
-      int.parse(parts[1]),
-      int.parse(parts[2]),
-    );
   }
 }
