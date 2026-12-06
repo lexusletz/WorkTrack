@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -12,9 +12,9 @@ import 'core/updater/updater_providers.dart';
 import 'core/utils/globals.dart';
 import 'features/dashboard/dashboard_screen.dart';
 import 'features/preferences/widgets/preferences_listener.dart';
-import 'l10n/app_localizations.dart';
 import 'core/worklog/worklog_model.dart';
 import 'core/worklog/worklog_providers.dart';
+import 'l10n/app_localizations.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -87,7 +87,10 @@ class WorkTrackApp extends ConsumerWidget {
     return MaterialApp(
       scaffoldMessengerKey: scaffoldMessengerKey,
       title: 'WorkTrack',
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       theme: theme,
       home: DashboardScreen(),

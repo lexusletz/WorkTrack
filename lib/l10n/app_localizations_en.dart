@@ -190,4 +190,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsSaveLabel => 'SAVE CHANGES';
+
+  @override
+  String get preferencesSaveLocalFailed =>
+      'Couldn\'t save preferences on this device.';
+
+  @override
+  String get preferencesSaveRemoteFailed =>
+      'Saved on this device, but couldn\'t sync with the server.';
+
+  @override
+  String get preferencesSaveSynced => 'Preferences saved.';
+
+  @override
+  String get preferencesNotSynced => 'Not synced';
 }

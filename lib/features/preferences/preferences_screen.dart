@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/preferences/domain/preferences_model.dart';
@@ -22,6 +22,7 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
   late Preferences _prevPrefs, _draft;
   final _scrollController = ScrollController();
   double _headerOpacity = 1.0;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -47,8 +48,21 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
   }
 
   Future<void> _save() async {
-    await ref.read(preferencesProvider.notifier).savePreferences(_draft);
-    if (mounted) Navigator.of(context).pop();
+    if (_saving) return;
+    _saving = true;
+
+    try {
+      final success = await ref
+          .read(preferencesProvider.notifier)
+          .savePreferences(_draft);
+
+      if (!mounted) return;
+      if (success) {
+        Navigator.of(context).pop();
+      }
+    } finally {
+      _saving = false;
+    }
   }
 
   @override
