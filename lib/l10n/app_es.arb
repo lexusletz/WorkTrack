@@ -123,6 +123,14 @@
     "preferencesNotSynced": "Sin sincronizar",
     "@preferencesNotSynced": {
         "description": "Indicador cuando las preferencias locales no están sincronizadas con el servidor"
+    },
+    "preferencesLoadFailed": "No se pudieron cargar los ajustes",
+    "@preferencesLoadFailed": {
+        "description": "Mensaje cuando la pantalla de preferencias no puede cargar los ajustes guardados"
+    },
+    "settingsRetryLabel": "Reintentar",
+    "@settingsRetryLabel": {
+        "description": "Botón para reintentar la carga de preferencias"
     }
 }
 

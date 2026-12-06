@@ -35,7 +35,7 @@ Analyzer baseline: on Flutter 3.50.1 `flutter analyze` exits 1 with 2 pre-existi
 - There is no mocking package. Fakes are hand-written classes implementing the repository interfaces; use `ProviderContainer(overrides: ...)`.
 - Widget tests that mount `AppFooter` must override `packageInfoProvider` (and usually `preferencesRepositoryProvider`).
 - To reproduce production wiring in widget tests, use the global `scaffoldMessengerKey`, `AppLocalizations.localizationsDelegates`, and wrap `MaterialApp.builder` with `PreferencesListener` (see `test/features/preferences/preferences_screen_save_test.dart`).
-- `PreferencesScreen` reads `preferencesProvider` synchronously in `initState`; in tests `await container.read(preferencesProvider.future)` before pushing that screen.
+- `PreferencesScreen` watches `preferencesProvider` and mounts `PreferencesForm` only once it `hasValue` (pending load → spinner, error → retry panel). In tests, either resolve the load before pushing (or `await container.read(preferencesProvider.future)`), or pump without `pumpAndSettle` while the spinner is visible.
 
 ## Conventions
 
