@@ -35,7 +35,15 @@
     "devicesTooltip": "Dispositivos",
     "settingsTooltip": "Ajustes",
     "devicesPlatformNotSupported": "Sincronización no disponible para esta plataforma",
-    "updateDialogTitle": "Actualización disponible -",
+    "updateDialogTitle": "Actualización disponible - {version}",
+    "@updateDialogTitle": {
+        "description": "Title of the update dialog",
+        "placeholders": {
+            "version": {
+                "type": "String"
+            }
+        }
+    },
     "goalLabel": "OBJETIVO",
     "projectionLabel": "proyección",
     "remainingDaysLabel": "d",
@@ -131,6 +139,15 @@
     "settingsRetryLabel": "Reintentar",
     "@settingsRetryLabel": {
         "description": "Botón para reintentar la carga de preferencias"
-    }
+    },
+    "equivalentLabel": "EQUIVALE A",
+    "confirmLabel": "CONFIRMAR",
+    "errorSavingWorkLog": "Error al guardar el registro",
+    "savedLabel": "Guardado",
+    "hoursLabel": "HORAS",
+    "madeWithLabel": "HECHO CON ♥ POR JORDY PINOS",
+    "versionLabel": "VERSIÓN V{version}",
+    "updateDialogBody": "La versión {version} está disponible. ¿Deseas actualizar ahora?",
+    "updateLaterLabel": "Más tarde",
+    "updateNowLabel": "Actualizar ahora"
 }
-

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_localizations.dart';
+
 class UpdaterDialog extends StatelessWidget {
   const UpdaterDialog({
     required this.version,
@@ -15,21 +17,20 @@ class UpdaterDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
-      title: Text("Actualizacion Disponible - $version"),
-      content: Text(
-        "La version $version esta disponible. Deseas actualizar ahora?",
-      ),
+      title: Text(l10n.updateDialogTitle(version)),
+      content: Text(l10n.updateDialogBody(version)),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text("Más tarde"),
+          child: Text(l10n.updateLaterLabel),
         ),
         FilledButton(
           onPressed: () {
             onUpdateSelected?.call();
           },
-          child: const Text("Actualizar ahora"),
+          child: Text(l10n.updateNowLabel),
         ),
       ],
     );

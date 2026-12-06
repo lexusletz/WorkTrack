@@ -140,9 +140,14 @@
     "@devicesPlatformNotSupported": {
         "description": "Snackbar message"
     },
-    "updateDialogTitle": "Update Available - ",
+    "updateDialogTitle": "Update Available - {version}",
     "@updateDialogTitle": {
-        "description": "Title of the update dialog"
+        "description": "Title of the update dialog",
+        "placeholders": {
+            "version": {
+                "type": "String"
+            }
+        }
     },
     "goalLabel": "GOAL",
     "@goalLabel": {
@@ -263,5 +268,55 @@
     "settingsRetryLabel": "Retry",
     "@settingsRetryLabel": {
         "description": "Retry button shown when loading preferences fails"
+    },
+    "equivalentLabel": "EQUIVALENT TO",
+    "@equivalentLabel": {
+        "description": "Label for equivalent amount section"
+    },
+    "confirmLabel": "CONFIRM",
+    "@confirmLabel": {
+        "description": "Confirm button label"
+    },
+    "errorSavingWorkLog": "Error saving work log",
+    "@errorSavingWorkLog": {
+        "description": "Snackbar shown when saving a work log fails"
+    },
+    "savedLabel": "Saved",
+    "@savedLabel": {
+        "description": "Snackbar shown after a successful save on wide layouts"
+    },
+    "hoursLabel": "HOURS",
+    "@hoursLabel": {
+        "description": "Label above the hours input"
+    },
+    "madeWithLabel": "MADE WITH ♥ BY JORDY PINOS",
+    "@madeWithLabel": {
+        "description": "Footer credit line"
+    },
+    "versionLabel": "VERSION V{version}",
+    "@versionLabel": {
+        "description": "Footer version label",
+        "placeholders": {
+            "version": {
+                "type": "String"
+            }
+        }
+    },
+    "updateDialogBody": "Version {version} is available. Do you want to update now?",
+    "@updateDialogBody": {
+        "description": "Body of the update available dialog",
+        "placeholders": {
+            "version": {
+                "type": "String"
+            }
+        }
+    },
+    "updateLaterLabel": "Later",
+    "@updateLaterLabel": {
+        "description": "Dismiss update dialog button"
+    },
+    "updateNowLabel": "Update now",
+    "@updateNowLabel": {
+        "description": "Confirm update dialog button"
     }
 }
