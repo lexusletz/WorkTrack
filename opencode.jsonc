@@ -34,5 +34,53 @@
         }
       ]
     }
-  }
+  },
+
+  "permissions": [
+    {
+      "action": "shell",
+      "resource": "git push*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git push --force*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git push -f*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git push * --force*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git push * -f*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git push * +*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr merge*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git reset --hard*",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "lib/l10n/app_localizations*.dart",
+      "effect": "deny"
+    }
+  ]
 }

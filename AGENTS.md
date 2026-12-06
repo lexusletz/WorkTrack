@@ -13,7 +13,12 @@ WorkTrack is a Flutter (Dart 3.11+, Flutter stable) income/hour tracker. Android
 
 CI (`/.github/workflows/ci.yml`) runs only `flutter analyze` on PRs/pushes to `main`. It does **not** run tests. Release APK builds and `version.json` updates happen only on `v*` tags.
 
-Analyzer baseline: on Flutter 3.50.1 `flutter analyze` exits 1 with 2 pre-existing `deprecated_member_use` infos at `lib/l10n/app_localizations.dart:90-91`. That file is generated; do not hand-edit it or chase those two infos.
+`flutter analyze` must exit 0 with no issues. `lib/l10n/app_localizations*.dart` is excluded from analysis via `analysis_options.yaml` and must not be hand-edited (regenerate with `flutter gen-l10n`).
+
+## Automation
+
+- `./tool/verify.sh` is the single verification gate (`pub get`, l10n drift, `flutter analyze`, `flutter test`); it must exit 0 before any PR.
+- `/issue <n>`, `/issue-review <n>`, `/issue-next` are OpenCode commands backed by the `.opencode/skills/issue-delivery/` skill (issue → branch → implementation → verification → PR). The agent never merges PRs.
 
 ## Architecture
 
