@@ -35,6 +35,22 @@ class _FakeRemotePreferencesDataSource extends RemotePreferencesDataSource {
   }
 }
 
+/// Remote data source double returning the `saved` prefs.
+class _RemoteReturningSaved extends _FakeRemotePreferencesDataSource {
+  int loadCalls = 0;
+
+  @override
+  Future<Preferences> load() async {
+    loadCalls++;
+    return const Preferences(
+      hourlyRate: 21.75,
+      dailyTargetHours: 6,
+      currency: '€',
+      workingDays: [1, 3, 5],
+    );
+  }
+}
+
 /// Local data source double that fails to persist.
 class _ThrowingLocalPreferencesDataSource extends LocalPreferencesDataSource {
   _ThrowingLocalPreferencesDataSource(super.prefs);
@@ -152,6 +168,23 @@ void main() {
 
         final cached = await local.load();
         expect(cached, saved);
+      },
+    );
+  });
+
+  group('PreferencesRepositoryImpl.load (remote-first)', () {
+    test(
+      'remote success + cache write failure => Ok(remote) and remote.load called',
+      () async {
+        final local = _ThrowingLocalPreferencesDataSource(sharedPreferences);
+        final remote = _RemoteReturningSaved();
+        final repository = PreferencesRepositoryImpl(remote, local);
+
+        final result = await repository.load();
+
+        expect(result, isA<Ok<Preferences>>());
+        expect((result as Ok<Preferences>).value, saved);
+        expect(remote.loadCalls, 1);
       },
     );
   });
