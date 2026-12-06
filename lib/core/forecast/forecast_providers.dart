@@ -1,12 +1,23 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
-import '../../features/dashboard/state/dashboard_providers.dart';
 import '../preferences/providers/preferences_providers.dart';
 import '../worklog/worklog_providers.dart';
 import 'forecast_engine.dart';
 import 'forecast_model.dart';
 
 final nowProvider = StateProvider<DateTime>((_) => DateTime.now());
+
+final browsedMonthProvider = StateProvider<DateTime>((ref) {
+  final now = ref.read(nowProvider);
+  return DateTime(now.year, now.month);
+});
+final selectedDayProvider = StateProvider<DateTime?>((_) => null);
+void changeBrowsedMonth(WidgetRef ref, int deltaMonths) {
+  final current = ref.read(browsedMonthProvider);
+  ref.read(browsedMonthProvider.notifier).state =
+      DateTime(current.year, current.month + deltaMonths);
+  ref.read(selectedDayProvider.notifier).state = null;
+}
 
 bool refreshNow(WidgetRef ref) {
   final current = ref.read(nowProvider);

@@ -6,7 +6,6 @@ import '../../../core/forecast/forecast_providers.dart';
 import '../../../core/worklog/worklog_model.dart';
 import '../../../core/worklog/worklog_providers.dart';
 import '../../../l10n/app_localizations.dart';
-import '../state/dashboard_providers.dart';
 import 'day_cell.dart';
 
 class CalendarGrid extends ConsumerWidget {

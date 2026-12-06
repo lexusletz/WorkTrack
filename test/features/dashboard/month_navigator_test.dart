@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:worktrack/core/forecast/forecast_providers.dart';
-import 'package:worktrack/features/dashboard/state/dashboard_providers.dart';
 import 'package:worktrack/features/dashboard/widgets/month_navigator.dart';
 import 'package:worktrack/l10n/app_localizations.dart';
 
