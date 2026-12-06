@@ -24,6 +24,17 @@ class UpdaterRepository {
       );
 
       final response = await http.get(url);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        logger.severe(
+          "Error checking for updates: HTTP ${response.statusCode}: ${response.body}",
+        );
+        return Updater(
+          isNewerVersionAvailable: false,
+          currentVersion: _packageInfo.version,
+          newVersion: "",
+          downloadUrl: null,
+        );
+      }
       final decodedResponse = jsonDecode(response.body) as Map<String, dynamic>;
 
       final downloadUrl = decodedResponse['download_url'] as String;
