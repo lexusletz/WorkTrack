@@ -11,7 +11,7 @@ class UpdaterDialog extends StatelessWidget {
   final String version;
 
   /// The function called when the 'Update now' button its pressed
-  final Function onUpdateSelected;
+  final VoidCallback? onUpdateSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +27,7 @@ class UpdaterDialog extends StatelessWidget {
         ),
         FilledButton(
           onPressed: () {
-            onUpdateSelected();
+            onUpdateSelected?.call();
           },
           child: const Text("Actualizar ahora"),
         ),
