@@ -42,6 +42,7 @@ dependencies:
   google_fonts: ^9.0.0
   flutter_launcher_icons: ^0.14.4
   package_info_plus: ^10.1.0
+  pub_semver: ^2.1.4
   http: ^1.6.0
   flutter_file_downloader: ^2.1.1
   android_package_installer: ^0.0.3
@@ -56,6 +57,9 @@ dependencies:
   material_ui: any
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+
+  integration_test:
     sdk: flutter
 
   # The "flutter_lints" package below contains a set of recommended lints to
