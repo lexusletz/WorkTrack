@@ -14,8 +14,12 @@ final browsedMonthProvider = StateProvider<DateTime>((ref) {
 final selectedDayProvider = StateProvider<DateTime?>((_) => null);
 void changeBrowsedMonth(WidgetRef ref, int deltaMonths) {
   final current = ref.read(browsedMonthProvider);
-  ref.read(browsedMonthProvider.notifier).state =
-      DateTime(current.year, current.month + deltaMonths);
+  final now = ref.read(nowProvider);
+  final newMonth = DateTime(current.year, current.month + deltaMonths);
+  final nowMonth = DateTime(now.year, now.month);
+  // Do not allow navigating to months after the current month.
+  if (newMonth.isAfter(nowMonth)) return;
+  ref.read(browsedMonthProvider.notifier).state = newMonth;
   ref.read(selectedDayProvider.notifier).state = null;
 }
 

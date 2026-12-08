@@ -2,8 +2,10 @@ import 'package:intl/intl.dart';
 
 String fmt(double value, {
   String? symbol,
-  int decimals = 2
+  int decimals = 2,
+  String? locale,
 }) => NumberFormat.currency(
+  locale: locale,
   decimalDigits: decimals,
   symbol: symbol
 ).format(value);

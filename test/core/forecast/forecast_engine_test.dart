@@ -8,7 +8,6 @@ void main() {
   Preferences preferences = Preferences(
     hourlyRate: 10,
     dailyTargetHours: 8,
-    currency: r'$',
     workingDays: [1],
   );
 
