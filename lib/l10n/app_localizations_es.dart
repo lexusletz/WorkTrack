@@ -96,12 +96,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get standardHoursLabel => 'Número de horas por día';
 
   @override
-  String get currencySymbolLabel => 'Tipo de moneda';
-
-  @override
-  String get currencySymbolValidationMessage => 'Ingresa un tipo de moneda';
-
-  @override
   String get fontFamilyLabel => 'Tipo de letra';
 
   @override
@@ -173,6 +167,100 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sectionHourlyRateTitle => '01 • PRECIO POR HORA';
 
   @override
+  String get hourlyRateFlowTitle => 'Calculadora de precio por hora';
+
+  @override
+  String get hourlyRateFlowExplanationTitle =>
+      '¿Por qué calcular un precio por hora?';
+
+  @override
+  String get hourlyRateFlowExplanationParagraph1 =>
+      'Permite estimar cuánto ganarás al final del mes, para revisar si vale la pena tomar vacaciones o no en ciertos días.';
+
+  @override
+  String get hourlyRateFlowExplanationParagraph2 =>
+      'Lo derivamos de las ganancias del mes pasado divididas entre las horas realmente trabajadas, ajustado por la seguridad social.';
+
+  @override
+  String get hourlyRateFlowExplanationBullet1 =>
+      'Introduce las ganancias totales del mes pasado.';
+
+  @override
+  String get hourlyRateFlowExplanationBullet2 =>
+      'Introduce las horas trabajadas ese mes.';
+
+  @override
+  String get hourlyRateFlowExplanationBullet3 =>
+      'Restamos la seguridad social y dividimos entre las horas.';
+
+  @override
+  String get hourlyRateFlowFormulaEarnings => 'Ganancias';
+
+  @override
+  String get hourlyRateFlowFormulaSocialSecurity => 'Seguridad social';
+
+  @override
+  String get hourlyRateFlowFormulaHours => 'Horas';
+
+  @override
+  String get hourlyRateFlowFormulaSemantics =>
+      'Fórmula: ganancias menos seguridad social, dividido entre horas';
+
+  @override
+  String get hourlyRateFlowNext => 'Siguiente';
+
+  @override
+  String get earningsLabel => 'Ganancias del mes pasado';
+
+  @override
+  String get hourlyRateFlowHoursLabel => 'Horas trabajadas';
+
+  @override
+  String get socialSecurityLabel => 'Seguridad social %';
+
+  @override
+  String get computedRateLabel => 'Precio calculado';
+
+  @override
+  String get applyRateButton => 'Aplicar';
+
+  @override
+  String get hourlyRateFlowOpenButton => 'Calcular desde ganancias';
+
+  @override
+  String get calcInvalidNumber =>
+      'Introduce un número válido, con un único separador decimal';
+
+  @override
+  String get calcMustBePositive => 'Debe ser mayor que 0';
+
+  @override
+  String get calcSocialSecurityRange =>
+      'Introduce un porcentaje entre 0 y 99,99';
+
+  @override
+  String get calcSocialSecurityRequired =>
+      'Introduce un porcentaje (0 si no aplica)';
+
+  @override
+  String get calcRateNotComputable =>
+      'Estos valores no permiten calcular una tarifa válida. Revisa el importe y las horas';
+
+  @override
+  String get calcSocialSecurityHelper => 'Pon 0 si no aplica';
+
+  @override
+  String get calcSummaryIncomplete => 'Completa los campos para ver tu tarifa';
+
+  @override
+  String get calcRateTooSmall =>
+      'La tarifa se redondea a 0,00; introduce un importe mayor o menos horas';
+
+  @override
+  String get calcNoThousandsSeparator =>
+      'No uses separador de miles, escribe 1000 en lugar de 1.000';
+
+  @override
   String get sectionHourlyRateSubtitle => 'CANTIDAD GANADA CADA HORA';
 
   @override
@@ -180,12 +268,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sectionWorkingDaysSubtitle => 'QUE DIAS TRABAJAS';
-
-  @override
-  String get sectionCurrencySymbolTitle => '03 • TIPO DE MONEDA';
-
-  @override
-  String get sectionCurrencySymbolSubtitle => 'USADA EN TODA LA APLICACION';
 
   @override
   String get settingsBackLabel => 'ATRAS';
@@ -246,4 +328,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get updateNowLabel => 'Actualizar ahora';
+
+  @override
+  String get appTextFieldClear => 'Borrar';
 }

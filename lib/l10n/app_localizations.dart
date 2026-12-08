@@ -272,18 +272,6 @@ abstract class AppLocalizations {
   /// **'Standard Hours per Day'**
   String get standardHoursLabel;
 
-  /// Label for the currency symbol
-  ///
-  /// In en, this message translates to:
-  /// **'Currency Symbol'**
-  String get currencySymbolLabel;
-
-  /// Validation message for the currency symbol
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a currency symbol'**
-  String get currencySymbolValidationMessage;
-
   /// Label for the font family
   ///
   /// In en, this message translates to:
@@ -416,6 +404,168 @@ abstract class AppLocalizations {
   /// **'01 • HOURLY RATE'**
   String get sectionHourlyRateTitle;
 
+  /// Route name of the hourly-rate flow, announced by screen readers on the calculator step
+  ///
+  /// In en, this message translates to:
+  /// **'Hourly rate calculator'**
+  String get hourlyRateFlowTitle;
+
+  /// Heading of the explanation step that opens the hourly-rate flow
+  ///
+  /// In en, this message translates to:
+  /// **'Why compute an hourly rate?'**
+  String get hourlyRateFlowExplanationTitle;
+
+  /// First paragraph of the explanation step
+  ///
+  /// In en, this message translates to:
+  /// **'This allows estimating how much you will earn by the end of the month, so you can decide whether certain days are worth taking as vacation.'**
+  String get hourlyRateFlowExplanationParagraph1;
+
+  /// Second paragraph of the explanation step
+  ///
+  /// In en, this message translates to:
+  /// **'We derive it from your last month\'s earnings divided by the hours you actually worked, adjusted for social security.'**
+  String get hourlyRateFlowExplanationParagraph2;
+
+  /// First numbered instruction on the explanation step
+  ///
+  /// In en, this message translates to:
+  /// **'Enter last month\'s total earnings.'**
+  String get hourlyRateFlowExplanationBullet1;
+
+  /// Second numbered instruction on the explanation step
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the hours you worked that month.'**
+  String get hourlyRateFlowExplanationBullet2;
+
+  /// Third numbered instruction on the explanation step
+  ///
+  /// In en, this message translates to:
+  /// **'We subtract social security and divide by hours.'**
+  String get hourlyRateFlowExplanationBullet3;
+
+  /// Formula card numerator: earnings term (short form, no month reference)
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings'**
+  String get hourlyRateFlowFormulaEarnings;
+
+  /// Formula card numerator: social security term, without the percentage sign
+  ///
+  /// In en, this message translates to:
+  /// **'Social security'**
+  String get hourlyRateFlowFormulaSocialSecurity;
+
+  /// Formula card denominator term
+  ///
+  /// In en, this message translates to:
+  /// **'Hours'**
+  String get hourlyRateFlowFormulaHours;
+
+  /// Accessible label read for the whole formula card, instead of announcing the loose terms and the minus sign
+  ///
+  /// In en, this message translates to:
+  /// **'Formula: earnings minus social security, divided by hours'**
+  String get hourlyRateFlowFormulaSemantics;
+
+  /// Primary button that moves from the explanation step to the calculator
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get hourlyRateFlowNext;
+
+  /// Label above the earnings input in the hourly-rate calculator
+  ///
+  /// In en, this message translates to:
+  /// **'Last month earnings'**
+  String get earningsLabel;
+
+  /// Label for the hours worked field in the hourly rate flow
+  ///
+  /// In en, this message translates to:
+  /// **'Hours worked'**
+  String get hourlyRateFlowHoursLabel;
+
+  /// Label above the social security percentage input
+  ///
+  /// In en, this message translates to:
+  /// **'Social security %'**
+  String get socialSecurityLabel;
+
+  /// Prefix of the computed hourly rate shown in the calculator summary
+  ///
+  /// In en, this message translates to:
+  /// **'Computed rate'**
+  String get computedRateLabel;
+
+  /// Primary button that applies the computed hourly rate
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get applyRateButton;
+
+  /// Button in settings that opens the hourly-rate flow
+  ///
+  /// In en, this message translates to:
+  /// **'Calculate from earnings'**
+  String get hourlyRateFlowOpenButton;
+
+  /// Error shown under a calculator field when the number cannot be parsed
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid number, with a single decimal separator'**
+  String get calcInvalidNumber;
+
+  /// Error shown when a calculator value must be greater than zero
+  ///
+  /// In en, this message translates to:
+  /// **'Must be greater than 0'**
+  String get calcMustBePositive;
+
+  /// Error shown when the social security percentage is out of range
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a percentage between 0 and 99.99'**
+  String get calcSocialSecurityRange;
+
+  /// Error shown under the social security field when it is empty
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a percentage (0 if it doesn\'t apply)'**
+  String get calcSocialSecurityRequired;
+
+  /// Error shown under the hours field when the amount and hours cannot produce a finite rate
+  ///
+  /// In en, this message translates to:
+  /// **'These values can\'t produce a valid rate. Check the amount and hours'**
+  String get calcRateNotComputable;
+
+  /// Helper text under the social security field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 0 if it doesn\'t apply'**
+  String get calcSocialSecurityHelper;
+
+  /// Message shown instead of the computed rate while the form is incomplete or invalid
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the fields above to see your rate'**
+  String get calcSummaryIncomplete;
+
+  /// Message shown instead of the rate when it would be displayed as 0.00, Apply is disabled
+  ///
+  /// In en, this message translates to:
+  /// **'The rate rounds to 0.00, enter a higher amount or fewer hours'**
+  String get calcRateTooSmall;
+
+  /// Error shown under a calculator field when the value looks like a thousands separator was used
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t use a thousands separator, enter 1000 instead of 1.000'**
+  String get calcNoThousandsSeparator;
+
   /// Subtitle prompt for the hourly rate section
   ///
   /// In en, this message translates to:
@@ -433,18 +583,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'CHOOSE WORK DAYS'**
   String get sectionWorkingDaysSubtitle;
-
-  /// Title for the currency symbol section in settings
-  ///
-  /// In en, this message translates to:
-  /// **'03 • CURRENCY TYPE'**
-  String get sectionCurrencySymbolTitle;
-
-  /// Subtitle prompt for the currency symbol section
-  ///
-  /// In en, this message translates to:
-  /// **'SELECT CURRENCY'**
-  String get sectionCurrencySymbolSubtitle;
 
   /// Back button in the preferences header
   ///
@@ -553,6 +691,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update now'**
   String get updateNowLabel;
+
+  /// Semantic label of the clear button shown inside AppTextField
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get appTextFieldClear;
 }
 
 class _AppLocalizationsDelegate

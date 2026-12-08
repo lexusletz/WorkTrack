@@ -116,14 +116,6 @@
     "@standardHoursLabel": {
         "description": "Label for the standard hours per day"
     },
-    "currencySymbolLabel": "Currency Symbol",
-    "@currencySymbolLabel": {
-        "description": "Label for the currency symbol"
-    },
-    "currencySymbolValidationMessage": "Enter a currency symbol",
-    "@currencySymbolValidationMessage": {
-        "description": "Validation message for the currency symbol"
-    },
     "fontFamilyLabel": "Font Family",
     "@fontFamilyLabel": {
         "description": "Label for the font family"
@@ -214,6 +206,114 @@
         "description": "Body for notification when sideload has expired"
     },
     "sectionHourlyRateTitle": "01 • HOURLY RATE",
+    "hourlyRateFlowTitle": "Hourly rate calculator",
+    "@hourlyRateFlowTitle": {
+        "description": "Route name of the hourly-rate flow, announced by screen readers on the calculator step"
+    },
+    "hourlyRateFlowExplanationTitle": "Why compute an hourly rate?",
+    "@hourlyRateFlowExplanationTitle": {
+        "description": "Heading of the explanation step that opens the hourly-rate flow"
+    },
+    "hourlyRateFlowExplanationParagraph1": "This allows estimating how much you will earn by the end of the month, so you can decide whether certain days are worth taking as vacation.",
+    "@hourlyRateFlowExplanationParagraph1": {
+        "description": "First paragraph of the explanation step"
+    },
+    "hourlyRateFlowExplanationParagraph2": "We derive it from your last month's earnings divided by the hours you actually worked, adjusted for social security.",
+    "@hourlyRateFlowExplanationParagraph2": {
+        "description": "Second paragraph of the explanation step"
+    },
+    "hourlyRateFlowExplanationBullet1": "Enter last month's total earnings.",
+    "@hourlyRateFlowExplanationBullet1": {
+        "description": "First numbered instruction on the explanation step"
+    },
+    "hourlyRateFlowExplanationBullet2": "Enter the hours you worked that month.",
+    "@hourlyRateFlowExplanationBullet2": {
+        "description": "Second numbered instruction on the explanation step"
+    },
+    "hourlyRateFlowExplanationBullet3": "We subtract social security and divide by hours.",
+    "@hourlyRateFlowExplanationBullet3": {
+        "description": "Third numbered instruction on the explanation step"
+    },
+    "hourlyRateFlowFormulaEarnings": "Earnings",
+    "@hourlyRateFlowFormulaEarnings": {
+        "description": "Formula card numerator: earnings term (short form, no month reference)"
+    },
+    "hourlyRateFlowFormulaSocialSecurity": "Social security",
+    "@hourlyRateFlowFormulaSocialSecurity": {
+        "description": "Formula card numerator: social security term, without the percentage sign"
+    },
+    "hourlyRateFlowFormulaHours": "Hours",
+    "@hourlyRateFlowFormulaHours": {
+        "description": "Formula card denominator term"
+    },
+    "hourlyRateFlowFormulaSemantics": "Formula: earnings minus social security, divided by hours",
+    "@hourlyRateFlowFormulaSemantics": {
+        "description": "Accessible label read for the whole formula card, instead of announcing the loose terms and the minus sign"
+    },
+    "hourlyRateFlowNext": "Next",
+    "@hourlyRateFlowNext": {
+        "description": "Primary button that moves from the explanation step to the calculator"
+    },
+    "earningsLabel": "Last month earnings",
+    "@earningsLabel": {
+        "description": "Label above the earnings input in the hourly-rate calculator"
+    },
+    "hourlyRateFlowHoursLabel": "Hours worked",
+    "@hourlyRateFlowHoursLabel": {
+        "description": "Label for the hours worked field in the hourly rate flow"
+    },
+    "socialSecurityLabel": "Social security %",
+    "@socialSecurityLabel": {
+        "description": "Label above the social security percentage input"
+    },
+    "computedRateLabel": "Computed rate",
+    "@computedRateLabel": {
+        "description": "Prefix of the computed hourly rate shown in the calculator summary"
+    },
+    "applyRateButton": "Apply",
+    "@applyRateButton": {
+        "description": "Primary button that applies the computed hourly rate"
+    },
+    "hourlyRateFlowOpenButton": "Calculate from earnings",
+    "@hourlyRateFlowOpenButton": {
+        "description": "Button in settings that opens the hourly-rate flow"
+    },
+    "calcInvalidNumber": "Enter a valid number, with a single decimal separator",
+    "@calcInvalidNumber": {
+        "description": "Error shown under a calculator field when the number cannot be parsed"
+    },
+    "calcMustBePositive": "Must be greater than 0",
+    "@calcMustBePositive": {
+        "description": "Error shown when a calculator value must be greater than zero"
+    },
+    "calcSocialSecurityRange": "Enter a percentage between 0 and 99.99",
+    "@calcSocialSecurityRange": {
+        "description": "Error shown when the social security percentage is out of range"
+    },
+    "calcSocialSecurityRequired": "Enter a percentage (0 if it doesn't apply)",
+    "@calcSocialSecurityRequired": {
+        "description": "Error shown under the social security field when it is empty"
+    },
+    "calcRateNotComputable": "These values can't produce a valid rate. Check the amount and hours",
+    "@calcRateNotComputable": {
+        "description": "Error shown under the hours field when the amount and hours cannot produce a finite rate"
+    },
+    "calcSocialSecurityHelper": "Enter 0 if it doesn't apply",
+    "@calcSocialSecurityHelper": {
+        "description": "Helper text under the social security field"
+    },
+    "calcSummaryIncomplete": "Complete the fields above to see your rate",
+    "@calcSummaryIncomplete": {
+        "description": "Message shown instead of the computed rate while the form is incomplete or invalid"
+    },
+    "calcRateTooSmall": "The rate rounds to 0.00, enter a higher amount or fewer hours",
+    "@calcRateTooSmall": {
+        "description": "Message shown instead of the rate when it would be displayed as 0.00, Apply is disabled"
+    },
+    "calcNoThousandsSeparator": "Don't use a thousands separator, enter 1000 instead of 1.000",
+    "@calcNoThousandsSeparator": {
+        "description": "Error shown under a calculator field when the value looks like a thousands separator was used"
+    },
     "@sectionHourlyRateTitle": {
         "description": "Title for the hourly rate section in settings"
     },
@@ -228,14 +328,6 @@
     "sectionWorkingDaysSubtitle": "CHOOSE WORK DAYS",
     "@sectionWorkingDaysSubtitle": {
         "description": "Subtitle prompt for the working days section"
-    },
-    "sectionCurrencySymbolTitle": "03 • CURRENCY TYPE",
-    "@sectionCurrencySymbolTitle": {
-        "description": "Title for the currency symbol section in settings"
-    },
-    "sectionCurrencySymbolSubtitle": "SELECT CURRENCY",
-    "@sectionCurrencySymbolSubtitle": {
-        "description": "Subtitle prompt for the currency symbol section"
     },
     "settingsBackLabel": "BACK",
     "@settingsBackLabel": {
@@ -318,5 +410,9 @@
     "updateNowLabel": "Update now",
     "@updateNowLabel": {
         "description": "Confirm update dialog button"
+    },
+    "appTextFieldClear": "Clear",
+    "@appTextFieldClear": {
+        "description": "Semantic label of the clear button shown inside AppTextField"
     }
 }

@@ -29,8 +29,6 @@
     "hourlyRateValidationMessage": "Ingresa un precio mayor a 0",
     "workingDaysLabel": "Días a trabajar",
     "standardHoursLabel": "Número de horas por día",
-    "currencySymbolLabel": "Tipo de moneda",
-    "currencySymbolValidationMessage": "Ingresa un tipo de moneda",
     "fontFamilyLabel": "Tipo de letra",
     "devicesTooltip": "Dispositivos",
     "settingsTooltip": "Ajustes",
@@ -85,6 +83,33 @@
         "description": "Cuerpo para la notificación cuando el sideload ha expirado"
     },
     "sectionHourlyRateTitle": "01 • PRECIO POR HORA",
+    "hourlyRateFlowTitle": "Calculadora de precio por hora",
+    "hourlyRateFlowExplanationTitle": "¿Por qué calcular un precio por hora?",
+    "hourlyRateFlowExplanationParagraph1": "Permite estimar cuánto ganarás al final del mes, para revisar si vale la pena tomar vacaciones o no en ciertos días.",
+    "hourlyRateFlowExplanationParagraph2": "Lo derivamos de las ganancias del mes pasado divididas entre las horas realmente trabajadas, ajustado por la seguridad social.",
+    "hourlyRateFlowExplanationBullet1": "Introduce las ganancias totales del mes pasado.",
+    "hourlyRateFlowExplanationBullet2": "Introduce las horas trabajadas ese mes.",
+    "hourlyRateFlowExplanationBullet3": "Restamos la seguridad social y dividimos entre las horas.",
+    "hourlyRateFlowFormulaEarnings": "Ganancias",
+    "hourlyRateFlowFormulaSocialSecurity": "Seguridad social",
+    "hourlyRateFlowFormulaHours": "Horas",
+    "hourlyRateFlowFormulaSemantics": "Fórmula: ganancias menos seguridad social, dividido entre horas",
+    "hourlyRateFlowNext": "Siguiente",
+    "earningsLabel": "Ganancias del mes pasado",
+    "hourlyRateFlowHoursLabel": "Horas trabajadas",
+    "socialSecurityLabel": "Seguridad social %",
+    "computedRateLabel": "Precio calculado",
+    "applyRateButton": "Aplicar",
+    "hourlyRateFlowOpenButton": "Calcular desde ganancias",
+    "calcInvalidNumber": "Introduce un número válido, con un único separador decimal",
+    "calcMustBePositive": "Debe ser mayor que 0",
+    "calcSocialSecurityRange": "Introduce un porcentaje entre 0 y 99,99",
+    "calcSocialSecurityRequired": "Introduce un porcentaje (0 si no aplica)",
+    "calcRateNotComputable": "Estos valores no permiten calcular una tarifa válida. Revisa el importe y las horas",
+    "calcSocialSecurityHelper": "Pon 0 si no aplica",
+    "calcSummaryIncomplete": "Completa los campos para ver tu tarifa",
+    "calcRateTooSmall": "La tarifa se redondea a 0,00; introduce un importe mayor o menos horas",
+    "calcNoThousandsSeparator": "No uses separador de miles, escribe 1000 en lugar de 1.000",
     "@sectionHourlyRateTitle": {
         "description": "Título de la sección de precio por hora en ajustes"
     },
@@ -99,14 +124,6 @@
     "sectionWorkingDaysSubtitle": "QUE DIAS TRABAJAS",
     "@sectionWorkingDaysSubtitle": {
         "description": "Subtítulo de la sección de días de trabajo"
-    },
-    "sectionCurrencySymbolTitle": "03 • TIPO DE MONEDA",
-    "@sectionCurrencySymbolTitle": {
-        "description": "Título de la sección de tipo de moneda en ajustes"
-    },
-    "sectionCurrencySymbolSubtitle": "USADA EN TODA LA APLICACION",
-    "@sectionCurrencySymbolSubtitle": {
-        "description": "Subtítulo de la sección de tipo de moneda"
     },
     "settingsBackLabel": "ATRAS",
     "@settingsBackLabel": {
@@ -149,5 +166,6 @@
     "versionLabel": "VERSIÓN V{version}",
     "updateDialogBody": "La versión {version} está disponible. ¿Deseas actualizar ahora?",
     "updateLaterLabel": "Más tarde",
-    "updateNowLabel": "Actualizar ahora"
+    "updateNowLabel": "Actualizar ahora",
+    "appTextFieldClear": "Borrar"
 }

@@ -96,12 +96,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get standardHoursLabel => 'Standard Hours per Day';
 
   @override
-  String get currencySymbolLabel => 'Currency Symbol';
-
-  @override
-  String get currencySymbolValidationMessage => 'Enter a currency symbol';
-
-  @override
   String get fontFamilyLabel => 'Font Family';
 
   @override
@@ -173,6 +167,100 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sectionHourlyRateTitle => '01 • HOURLY RATE';
 
   @override
+  String get hourlyRateFlowTitle => 'Hourly rate calculator';
+
+  @override
+  String get hourlyRateFlowExplanationTitle => 'Why compute an hourly rate?';
+
+  @override
+  String get hourlyRateFlowExplanationParagraph1 =>
+      'This allows estimating how much you will earn by the end of the month, so you can decide whether certain days are worth taking as vacation.';
+
+  @override
+  String get hourlyRateFlowExplanationParagraph2 =>
+      'We derive it from your last month\'s earnings divided by the hours you actually worked, adjusted for social security.';
+
+  @override
+  String get hourlyRateFlowExplanationBullet1 =>
+      'Enter last month\'s total earnings.';
+
+  @override
+  String get hourlyRateFlowExplanationBullet2 =>
+      'Enter the hours you worked that month.';
+
+  @override
+  String get hourlyRateFlowExplanationBullet3 =>
+      'We subtract social security and divide by hours.';
+
+  @override
+  String get hourlyRateFlowFormulaEarnings => 'Earnings';
+
+  @override
+  String get hourlyRateFlowFormulaSocialSecurity => 'Social security';
+
+  @override
+  String get hourlyRateFlowFormulaHours => 'Hours';
+
+  @override
+  String get hourlyRateFlowFormulaSemantics =>
+      'Formula: earnings minus social security, divided by hours';
+
+  @override
+  String get hourlyRateFlowNext => 'Next';
+
+  @override
+  String get earningsLabel => 'Last month earnings';
+
+  @override
+  String get hourlyRateFlowHoursLabel => 'Hours worked';
+
+  @override
+  String get socialSecurityLabel => 'Social security %';
+
+  @override
+  String get computedRateLabel => 'Computed rate';
+
+  @override
+  String get applyRateButton => 'Apply';
+
+  @override
+  String get hourlyRateFlowOpenButton => 'Calculate from earnings';
+
+  @override
+  String get calcInvalidNumber =>
+      'Enter a valid number, with a single decimal separator';
+
+  @override
+  String get calcMustBePositive => 'Must be greater than 0';
+
+  @override
+  String get calcSocialSecurityRange =>
+      'Enter a percentage between 0 and 99.99';
+
+  @override
+  String get calcSocialSecurityRequired =>
+      'Enter a percentage (0 if it doesn\'t apply)';
+
+  @override
+  String get calcRateNotComputable =>
+      'These values can\'t produce a valid rate. Check the amount and hours';
+
+  @override
+  String get calcSocialSecurityHelper => 'Enter 0 if it doesn\'t apply';
+
+  @override
+  String get calcSummaryIncomplete =>
+      'Complete the fields above to see your rate';
+
+  @override
+  String get calcRateTooSmall =>
+      'The rate rounds to 0.00, enter a higher amount or fewer hours';
+
+  @override
+  String get calcNoThousandsSeparator =>
+      'Don\'t use a thousands separator, enter 1000 instead of 1.000';
+
+  @override
   String get sectionHourlyRateSubtitle => 'SET YOUR RATE';
 
   @override
@@ -180,12 +268,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sectionWorkingDaysSubtitle => 'CHOOSE WORK DAYS';
-
-  @override
-  String get sectionCurrencySymbolTitle => '03 • CURRENCY TYPE';
-
-  @override
-  String get sectionCurrencySymbolSubtitle => 'SELECT CURRENCY';
 
   @override
   String get settingsBackLabel => 'BACK';
@@ -246,4 +328,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateNowLabel => 'Update now';
+
+  @override
+  String get appTextFieldClear => 'Clear';
 }
