@@ -45,7 +45,6 @@ class _RemoteReturningSaved extends _FakeRemotePreferencesDataSource {
     return const Preferences(
       hourlyRate: 21.75,
       dailyTargetHours: 6,
-      currency: '€',
       workingDays: [1, 3, 5],
     );
   }
@@ -69,7 +68,6 @@ void main() {
   const saved = Preferences(
     hourlyRate: 21.75,
     dailyTargetHours: 6,
-    currency: '€',
     workingDays: [1, 3, 5],
   );
 

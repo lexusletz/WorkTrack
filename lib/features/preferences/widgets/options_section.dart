@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/preferences/domain/preferences_save_status.dart';
 import '../../../core/preferences/providers/preferences_providers.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../l10n/app_localizations.dart';
 
 class OptionsSection extends ConsumerWidget {
@@ -32,29 +33,11 @@ class OptionsSection extends ConsumerWidget {
             ),
           ),
           padding: const EdgeInsets.only(left: 18, right: 18, top: 12),
-          child: GestureDetector(
-            onTap: isActive ? onSave : () {},
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              height: 48,
-              decoration: BoxDecoration(
-                color: isActive
-                    ? colorScheme.primary
-                    : colorScheme.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Center(
-                child: Text(
-                  l10n.settingsSaveLabel,
-                  style: TextStyle(
-                    color: isActive
-                        ? colorScheme.surface
-                        : colorScheme.onSurface,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
+          child: AppButton(
+            onTap: isActive ? onSave : null,
+            label: l10n.settingsSaveLabel,
+            variant: AppButtonVariant.primary,
+            enabled: isActive,
           ),
         ),
 

@@ -2,9 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/preferences/domain/preferences_model.dart';
+import '../../../core/widgets/bottom_padding.dart';
 import '../../../core/preferences/providers/preferences_providers.dart';
 import 'app_footer.dart';
-import 'currency_symbol_section.dart';
+
 import 'hourly_rate_section.dart';
 import 'options_section.dart';
 import 'working_days_section.dart';
@@ -64,13 +65,15 @@ class _PreferencesFormState extends ConsumerState<PreferencesForm> {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: SingleChildScrollView(
+            child: Scrollbar(
               controller: widget.scrollController,
-              child: Column(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                controller: widget.scrollController,
+                child: Column(
                 children: [
                   HourlyRateSection(
                     value: _draft.hourlyRate,
-                    symbol: _draft.currency,
                     onChange: (value) {
                       setState(() {
                         _draft = _draft.copyWith(hourlyRate: value);
@@ -87,17 +90,11 @@ class _PreferencesFormState extends ConsumerState<PreferencesForm> {
                     },
                   ),
                   SizedBox(height: 18),
-                  CurrencySymbolSection(
-                    selectedSymbol: _draft.currency,
-                    onChange: (symbol) {
-                      setState(() {
-                        _draft = _draft.copyWith(currency: symbol);
-                      });
-                    },
-                  ),
                   SizedBox(height: 18),
+                  const BottomPadding(),
                 ],
               ),
+            ),
             ),
           ),
         ),

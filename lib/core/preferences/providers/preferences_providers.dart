@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../utils/result.dart';
@@ -67,6 +68,7 @@ class PreferencesNotifier extends AsyncNotifier<Preferences> {
       case Ok<PreferencesSaveStatus>():
         status.set(result.value);
         state = AsyncData(next);
+        HapticFeedback.lightImpact().catchError((_) {});
         return result.value == PreferencesSaveStatus.synced ||
             result.value == PreferencesSaveStatus.remoteFailed;
 

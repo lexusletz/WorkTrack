@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/preferences/providers/preferences_providers.dart';
+import '../../core/widgets/bottom_padding.dart';
 import '../../core/ui/scaffold/dismiss_keyboard_on_interaction.dart';
+import '../../core/widgets/app_button.dart';
 import '../../l10n/app_localizations.dart';
 import 'widgets/preferences_form.dart';
 import 'widgets/preferences_header.dart';
@@ -47,67 +49,76 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: SafeArea(
-        child: DismissKeyboardOnInteraction(
-          child: Container(
-            margin: const EdgeInsets.only(top: 14),
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: Opacity(
-                    opacity: _headerOpacity,
-                    child: Column(
-                      children: [PreferencesHeader(), SizedBox(height: 18)],
+        top: true,
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: BottomPadding.of(context)),
+          child: DismissKeyboardOnInteraction(
+            child: Container(
+              margin: const EdgeInsets.only(top: 14),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    child: Opacity(
+                      opacity: _headerOpacity,
+                      child: Column(
+                        children: [PreferencesHeader(), SizedBox(height: 18)],
+                      ),
                     ),
                   ),
-                ),
-                Expanded(
-                  child: Builder(
-                    builder: (context) {
-                      if (prefsAsync.hasValue) {
-                        return PreferencesForm(
-                          initialPreferences: prefsAsync.value!,
-                          scrollController: _scrollController,
-                        );
-                      }
+                  Expanded(
+                    child: PrimaryScrollController(
+                      controller: _scrollController,
+                      child: Builder(
+                        builder: (context) {
+                          if (prefsAsync.hasValue) {
+                            return PreferencesForm(
+                              initialPreferences: prefsAsync.value!,
+                              scrollController: _scrollController,
+                            );
+                          }
 
-                      if (prefsAsync.hasError) {
-                        return Center(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  l10n.preferencesLoadFailed,
-                                  style: TextStyle(
-                                    color: colorScheme.onSurface,
-                                    fontSize: 16,
-                                  ),
-                                  textAlign: TextAlign.center,
+                          if (prefsAsync.hasError) {
+                            return Center(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 24),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      l10n.preferencesLoadFailed,
+                                      style: TextStyle(
+                                        color: colorScheme.onSurface,
+                                        fontSize: 16,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    SizedBox(height: 12),
+                                    AppButton(
+                                      variant: AppButtonVariant.secondary,
+                                      onTap: () {
+                                        ref.invalidate(preferencesProvider);
+                                      },
+                                      label: l10n.settingsRetryLabel,
+                                    ),
+                                  ],
                                 ),
-                                SizedBox(height: 12),
-                                TextButton(
-                                  onPressed: () {
-                                    ref.invalidate(preferencesProvider);
-                                  },
-                                  child: Text(l10n.settingsRetryLabel),
-                                ),
-                              ],
+                              ),
+                            );
+                          }
+
+                          return Center(
+                            child: CircularProgressIndicator(
+                              key: Key('preferencesLoadingIndicator'),
                             ),
-                          ),
-                        );
-                      }
-
-                      return Center(
-                        child: CircularProgressIndicator(
-                          key: Key('preferencesLoadingIndicator'),
-                        ),
-                      );
-                    },
+                          );
+                        },
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

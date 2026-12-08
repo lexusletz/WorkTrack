@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:worktrack/features/preferences/widgets/hourly_rate_section.dart';
 import 'package:worktrack/l10n/app_localizations.dart';
@@ -11,10 +12,11 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: HourlyRateSection(
-              value: 8.5, 
-              symbol: "\$", 
-              onChange: (value) {}
+            body: ProviderScope(
+              child: HourlyRateSection(
+                value: 8.5,
+                onChange: (value) {},
+              ),
             ),
           ),
         )
@@ -35,10 +37,11 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: HourlyRateSection(
-              value: 8.5,
-              symbol: r'$',
-              onChange: (_) {}
+            body: ProviderScope(
+              child: HourlyRateSection(
+                value: 8.5,
+                onChange: (_) {},
+              ),
             ),
           ),
         )
@@ -59,10 +62,11 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: HourlyRateSection(
-              value: 8.5,
-              symbol: r'$',
-              onChange: (_) {}
+            body: ProviderScope(
+              child: HourlyRateSection(
+                value: 8.5,
+                onChange: (_) {},
+              ),
             ),
           ),
         )

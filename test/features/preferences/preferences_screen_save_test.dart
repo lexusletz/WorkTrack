@@ -12,7 +12,7 @@ import 'package:worktrack/core/updater/updater_providers.dart';
 import 'package:worktrack/core/utils/globals.dart';
 import 'package:worktrack/core/utils/result.dart';
 import 'package:worktrack/features/preferences/preferences_screen.dart';
-import 'package:worktrack/features/preferences/widgets/currency_symbol_section.dart';
+
 import 'package:worktrack/features/preferences/widgets/options_section.dart';
 import 'package:worktrack/features/preferences/widgets/preferences_form.dart';
 import 'package:worktrack/features/preferences/widgets/preferences_listener.dart';
@@ -295,7 +295,6 @@ void main() {
       const loaded = Preferences(
         hourlyRate: 12.34,
         dailyTargetHours: 6,
-        currency: '€',
         workingDays: [1, 3, 5],
       );
       final fake = _FakePreferencesRepository()..loadResult = Ok(loaded);
@@ -331,11 +330,6 @@ void main() {
       );
       expect(workingDays.selectedWorkingDays, [1, 3, 5]);
 
-      final currency = tester.widget<CurrencySymbolSection>(
-        find.byType(CurrencySymbolSection),
-      );
-      expect(currency.selectedSymbol, '€');
-
       final options = tester.widget<OptionsSection>(
         find.byType(OptionsSection),
       );
@@ -350,7 +344,6 @@ void main() {
       final loaded = const Preferences(
         hourlyRate: 12.34,
         dailyTargetHours: 6,
-        currency: '€',
         workingDays: [1, 3, 5],
       );
       final fake = _FakePreferencesRepository()..loadResult = Ok(loaded);
@@ -366,11 +359,6 @@ void main() {
       );
       expect(workingDays.selectedWorkingDays, [1, 3, 5]);
 
-      final currency = tester.widget<CurrencySymbolSection>(
-        find.byType(CurrencySymbolSection),
-      );
-      expect(currency.selectedSymbol, '€');
-
       final options = tester.widget<OptionsSection>(
         find.byType(OptionsSection),
       );
@@ -385,7 +373,6 @@ void main() {
     final loaded = const Preferences(
       hourlyRate: 12.34,
       dailyTargetHours: 6,
-      currency: '€',
       workingDays: [1, 3, 5],
     );
     final fake = _FakePreferencesRepository(
@@ -412,7 +399,6 @@ void main() {
       final loaded = const Preferences(
         hourlyRate: 12.34,
         dailyTargetHours: 6,
-        currency: '€',
         workingDays: [1, 3, 5],
       );
       final fake = _FakePreferencesRepository()..loadResult = Ok(loaded);
@@ -449,7 +435,6 @@ void main() {
           Preferences(
             hourlyRate: 20,
             dailyTargetHours: 4,
-            currency: r'$',
             workingDays: [2],
           ),
         ),
@@ -510,7 +495,6 @@ void main() {
     final loaded = const Preferences(
       hourlyRate: 12.34,
       dailyTargetHours: 6,
-      currency: '€',
       workingDays: [1, 3, 5],
     );
     final fake = _FakePreferencesRepository()
@@ -543,9 +527,5 @@ void main() {
     );
     expect(workingDays.selectedWorkingDays, [1, 3, 5]);
 
-    final currency = tester.widget<CurrencySymbolSection>(
-      find.byType(CurrencySymbolSection),
-    );
-    expect(currency.selectedSymbol, '€');
   });
 }
