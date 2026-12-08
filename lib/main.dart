@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:logging/logging.dart';
@@ -17,6 +18,8 @@ import 'core/utils/globals.dart';
 import 'features/dashboard/dashboard_screen.dart';
 import 'features/preferences/widgets/preferences_listener.dart';
 import 'features/updater/updater_host.dart';
+import 'core/changelog/changelog_provider.dart';
+import 'core/widgets/friendly_error_view.dart';
 import 'core/worklog/worklog_model.dart';
 import 'core/worklog/worklog_providers.dart';
 import 'l10n/app_localizations.dart';
@@ -57,6 +60,15 @@ void main() async {
     ]);
   }
 
+  await GoogleFonts.pendingFonts([
+    GoogleFonts.geologica(fontWeight: FontWeight.w400),
+    GoogleFonts.geologica(fontWeight: FontWeight.w500),
+    GoogleFonts.geologica(fontWeight: FontWeight.w600),
+    GoogleFonts.geologica(fontWeight: FontWeight.w700),
+  ]);
+
+  ErrorWidget.builder = (details) => FriendlyErrorView(details: details);
+
   runApp(
     ProviderScope(
       overrides: [
@@ -87,6 +99,15 @@ Future<Box<WorkLog>> _initHive() async {
   return Hive.openBox<WorkLog>('worklogs');
 }
 
+/// Clamps the system text scale to 1.0–1.3 so layouts stay readable.
+///
+/// The clamp is applied to the scaler the system provides (via
+/// `MediaQuery.textScalerOf`), never to a fresh `TextScaler.linear(1.0)`:
+/// clamping a fixed 1.0 scaler returns 1.0 and silently disables the user's
+/// text-size preference.
+TextScaler clampAppTextScaler(TextScaler systemScaler) =>
+    systemScaler.clamp(minScaleFactor: 1.0, maxScaleFactor: 1.3);
+
 class WorkTrackApp extends ConsumerWidget {
   const WorkTrackApp({super.key});
 
@@ -104,10 +125,17 @@ class WorkTrackApp extends ConsumerWidget {
       supportedLocales: AppLocalizations.supportedLocales,
       theme: theme,
       home: const NotificationScheduler(
-        child: NowRefresher(child: UpdaterHost(child: DashboardScreen())),
+        child: NowRefresher(
+          child: UpdaterHost(child: ChangelogHost(child: DashboardScreen())),
+        ),
       ),
       builder: (context, child) {
-        return PreferencesListener(child: child ?? SizedBox.shrink());
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: clampAppTextScaler(MediaQuery.textScalerOf(context)),
+          ),
+          child: PreferencesListener(child: child ?? SizedBox.shrink()),
+        );
       },
     );
   }
