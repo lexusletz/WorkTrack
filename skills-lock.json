@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "flutter-improve-design": {
+      "commit": "4ef7fe2c61ed3073e6164d4991c0422d7b4e070d",
+      "computedHash": "d521db7a1389a9e75b9561dabc74e08a3dc5fb190d3593d50e9397fe2ecad7ca",
+      "skillPath": "flutter-improve-design/SKILL.md",
+      "source": "kamranbekirovyz/skills",
+      "sourceType": "github"
+    },
+    "flutter-ui-essentials": {
+      "commit": "4ef7fe2c61ed3073e6164d4991c0422d7b4e070d",
+      "computedHash": "0d15bc07a3b7269726c794a29dbfc3b1790f156fb820e311dca37a68bae0de55",
+      "skillPath": "flutter-ui-essentials/SKILL.md",
+      "source": "kamranbekirovyz/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

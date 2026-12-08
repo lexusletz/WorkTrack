@@ -20,6 +20,11 @@ CI (`/.github/workflows/ci.yml`) runs only `flutter analyze` on PRs/pushes to `m
 - `./tool/verify.sh` is the single verification gate (`pub get`, l10n drift, `flutter analyze`, `flutter test`); it must exit 0 before any PR.
 - `/issue <n>`, `/issue-review <n>`, `/issue-next` are OpenCode commands backed by the `.opencode/skills/issue-delivery/` skill (issue → branch → implementation → verification → PR). The agent never merges PRs.
 
+## Workflow (mandatory)
+
+- For any feature/fix/refactor: always use subagents in order: architect → developer → tester → reviewer. Do not implement everything yourself.
+- Never claim success without tester + analyzer verification.
+
 ## Architecture
 
 - Entrypoint `lib/main.dart` loads SharedPreferences, the Hive box `worklogs` (adapter `WorkLogAdapter`, typeId `0`), and PackageInfo, then overrides `sharedPrefsProvider`, `worklogBoxProvider`, `packageInfoProvider`. Those providers throw `UnimplementedError` if not overridden, so every test/widget touching them must supply an override.
@@ -41,6 +46,13 @@ CI (`/.github/workflows/ci.yml`) runs only `flutter analyze` on PRs/pushes to `m
 - Widget tests that mount `AppFooter` must override `packageInfoProvider` (and usually `preferencesRepositoryProvider`).
 - To reproduce production wiring in widget tests, use the global `scaffoldMessengerKey`, `AppLocalizations.localizationsDelegates`, and wrap `MaterialApp.builder` with `PreferencesListener` (see `test/features/preferences/preferences_screen_save_test.dart`).
 - `PreferencesScreen` watches `preferencesProvider` and mounts `PreferencesForm` only once it `hasValue` (pending load → spinner, error → retry panel). In tests, either resolve the load before pushing (or `await container.read(preferencesProvider.future)`), or pump without `pumpAndSettle` while the spinner is visible.
+
+## Design (Figma)
+
+- All design work lives in a single Figma file named after the project: **WorkTrack** (fileKey `MI2XOVO2cQuCDjz8srx4AU`). Do not create new Figma files per feature.
+- The file has exactly **two pages**: `Components` and `Screens`. Within each page, group content in Figma **sections** — components by family (Inputs, Navigation & Actions, Lists, …) and screens by flow/feature (e.g. `Hourly rate flow`).
+- Designs are created with the Figma MCP and must use **only the app's colors** (`lib/core/theme/app_theme.dart`, `lib/core/widgets/app_button.dart`). Do not introduce reference-image colors.
+- Design work is done by the `flutter-ui-ux-designer` agent. Designs are validated by the user before any code is written; implementation then follows the usual architect → developer → tester → reviewer flow.
 
 ## Conventions
 
