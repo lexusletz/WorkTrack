@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../core/widgets/app_button.dart';
 
 class UpdaterDialog extends StatelessWidget {
   const UpdaterDialog({
@@ -22,15 +23,17 @@ class UpdaterDialog extends StatelessWidget {
       title: Text(l10n.updateDialogTitle(version)),
       content: Text(l10n.updateDialogBody(version)),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.updateLaterLabel),
+        AppButton(
+          variant: AppButtonVariant.secondary,
+          onTap: () => Navigator.of(context).pop(),
+          label: l10n.updateLaterLabel,
         ),
-        FilledButton(
-          onPressed: () {
+        AppButton(
+          variant: AppButtonVariant.primary,
+          onTap: () {
             onUpdateSelected?.call();
           },
-          child: Text(l10n.updateNowLabel),
+          label: l10n.updateNowLabel,
         ),
       ],
     );

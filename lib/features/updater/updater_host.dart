@@ -14,8 +14,7 @@ class UpdaterHost extends ConsumerStatefulWidget {
   ConsumerState<UpdaterHost> createState() => _UpdaterHostState();
 }
 
-class _UpdaterHostState extends ConsumerState<UpdaterHost>
-    with WidgetsBindingObserver {
+class _UpdaterHostState extends ConsumerState<UpdaterHost> {
   // Tracks whether the update dialog is currently shown or has been dismissed
   // for the version currently in state. Reset to false only when hasNewVersion
   // becomes false, so a genuinely newer version later re-prompts while the
@@ -25,7 +24,6 @@ class _UpdaterHostState extends ConsumerState<UpdaterHost>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _check();
     });
@@ -54,15 +52,7 @@ class _UpdaterHostState extends ConsumerState<UpdaterHost>
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      _check();
-    }
-  }
-
-  @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
