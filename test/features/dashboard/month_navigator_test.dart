@@ -26,6 +26,7 @@ void main() {
       overrides: [nowProvider.overrideWith((ref) => DateTime(2026, 6, 15))],
     );
     addTearDown(container.dispose);
+    container.read(browsedMonthProvider.notifier).state = DateTime(2026, 5);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -39,8 +40,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.chevron_right));
     await tester.pumpAndSettle();
-    expect(container.read(browsedMonthProvider), DateTime(2026, 7));
-    expect(find.text('July 2026'), findsOneWidget);
+    expect(container.read(browsedMonthProvider), DateTime(2026, 6));
+    expect(find.text('June 2026'), findsOneWidget);
   });
 
   testWidgets('tapping prev moves to previous month', (tester) async {
@@ -82,7 +83,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.chevron_right));
+    await tester.tap(find.byIcon(Icons.chevron_left));
     await tester.pumpAndSettle();
     expect(container.read(selectedDayProvider), isNull);
   });

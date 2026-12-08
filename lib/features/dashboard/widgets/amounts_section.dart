@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/forecast/forecast_providers.dart';
-import '../../../core/preferences/providers/preferences_providers.dart';
+import '../../../core/utils/currency_symbol_provider.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../l10n/app_localizations.dart';
 import 'custom_divider.dart';
@@ -14,10 +14,9 @@ class AmountsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final forecastAsync = ref.watch(forecastProvider);
-    final settingsAsync = ref.watch(preferencesProvider);
     final l10n = AppLocalizations.of(context)!;
 
-    final symbol = settingsAsync.value?.currency ?? r'$';
+    final symbol = ref.watch(currencySymbolProvider);
 
     return forecastAsync.when(
       loading: () => CircularProgressIndicator(),
@@ -89,7 +88,11 @@ class _AmountItem extends StatelessWidget {
               builder: (context, value, _) {
                 return Text(
                   fmt(value, symbol: symbol),
-                  style: TextStyle(color: valueColor, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                     color: valueColor,
+                     fontWeight: FontWeight.bold,
+                     fontFeatures: [FontFeature.tabularFigures()],
+                   ),
                 );
               }
             ),

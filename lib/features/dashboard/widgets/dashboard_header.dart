@@ -38,6 +38,7 @@ class DashboardHeader extends StatelessWidget {
           ],
         ),
         GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: () {
             Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const PreferencesScreen()),

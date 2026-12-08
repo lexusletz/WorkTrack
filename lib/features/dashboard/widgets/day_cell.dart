@@ -34,6 +34,7 @@ class DayCell extends StatelessWidget {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
 
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 120),

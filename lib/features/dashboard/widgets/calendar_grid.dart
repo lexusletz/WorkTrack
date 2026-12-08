@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/preferences/providers/preferences_providers.dart';
+import '../../../core/widgets/spring_bottom_sheet.dart';
 import 'day_editor_panel.dart';
 import '../../../core/forecast/forecast_providers.dart';
 import '../../../core/worklog/worklog_model.dart';
@@ -9,11 +10,12 @@ import '../../../l10n/app_localizations.dart';
 import 'day_cell.dart';
 
 class CalendarGrid extends ConsumerWidget {
-  const CalendarGrid({super.key});
+  final DateTime? month;
+  const CalendarGrid({super.key, this.month});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final browsedMonth = ref.watch(browsedMonthProvider);
+    final DateTime browsedMonth = month ?? ref.watch(browsedMonthProvider);
     final selectedDay = ref.watch(selectedDayProvider);
     final settingsAsync = ref.watch(preferencesProvider);
     final logsAsync = ref.watch(worklogsForMonthProvider(browsedMonth));
@@ -78,7 +80,7 @@ class CalendarGrid extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: 8),
             physics: NeverScrollableScrollPhysics(),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7, // The number of days in a week
+              crossAxisCount: 7,
               childAspectRatio: 1.15,
             ),
             itemCount: leadingBlanks + daysInMonth,
@@ -113,16 +115,8 @@ class CalendarGrid extends ConsumerWidget {
                 onTap: () {
                   ref.read(selectedDayProvider.notifier).state = date;
                   if (MediaQuery.of(context).size.width < 600) {
-                    showModalBottomSheet(
+                    showSpringBottomSheet(
                       context: context,
-                      useSafeArea: true,
-                      isDismissible: true,
-                      backgroundColor: const Color(0xFF16201b),
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(28),
-                        ),
-                      ),
                       builder: (_) => DayEditorPanel(),
                     );
                   }

@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/preferences/providers/preferences_providers.dart';
 import '../../../core/ui/custom_snackbar.dart';
 import '../../../core/utils/date_utils.dart';
+import '../../../core/utils/currency_symbol_provider.dart';
+import '../../../core/widgets/bottom_padding.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/worklog/worklog_model.dart';
 import '../../../core/worklog/worklog_providers.dart';
 import '../../../l10n/app_localizations.dart';
@@ -89,7 +92,7 @@ class _DayEditorPanelState extends ConsumerState<DayEditorPanel> {
   Widget build(BuildContext context) {
     final selectedDay = ref.watch(selectedDayProvider);
     final settingsAsync = ref.watch(preferencesProvider);
-    final symbol = settingsAsync.value?.currency ?? r'$';
+    final symbol = ref.watch(currencySymbolProvider);
     final hourPrice = settingsAsync.value?.hourlyRate ?? 0.0;
 
     if (selectedDay == null) {
@@ -107,8 +110,10 @@ class _DayEditorPanelState extends ConsumerState<DayEditorPanel> {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final equivalence = _hours * hourPrice;
 
-    return SingleChildScrollView(
-      child: Padding(
+    return Scrollbar(
+      child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -126,7 +131,7 @@ class _DayEditorPanelState extends ConsumerState<DayEditorPanel> {
           ),
           SizedBox(height: 18),
           Text(
-            AppDateUtils.getFormattedDate(selectedDay),
+            AppDateUtils.getFormattedDate(selectedDay, locale: Localizations.localeOf(context).languageCode),
             style: TextStyle(fontSize: 16, color: colorScheme.onSurface),
           ),
           const SizedBox(height: 20),
@@ -160,28 +165,19 @@ class _DayEditorPanelState extends ConsumerState<DayEditorPanel> {
             ],
           ),
           SizedBox(height: 15),
-          GestureDetector(
-            onTap: () async {
-              await _save(selectedDay);
+          AppButton(
+            variant: AppButtonVariant.primary,
+            onTap: () {
+              _save(selectedDay);
             },
-            child: Container(
-              height: 48,
-              decoration: BoxDecoration(
-                color: colorScheme.primary,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Center(
-                child: Text(
-                  AppLocalizations.of(context)!.confirmLabel,
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-            ),
+            label: AppLocalizations.of(context)!.confirmLabel,
           ),
           if (Platform.isIOS) SizedBox(height: 20),
+          const BottomPadding(),
         ],
       ),
     ),
-  );
+    ),
+    );
   }
 }

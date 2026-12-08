@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/forecast/forecast_providers.dart';
-import '../../../core/preferences/providers/preferences_providers.dart';
+import '../../../core/utils/currency_symbol_provider.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../core/utils/double_utils.dart';
 import '../../../l10n/app_localizations.dart';
@@ -21,8 +21,7 @@ class _AccumulatedSectionState extends ConsumerState<AccumulatedSection> {
   @override
   Widget build(BuildContext context) {
     final forecastAsync = ref.watch(forecastProvider);
-    final settingsAsync = ref.watch(preferencesProvider);
-    final symbol = settingsAsync.value?.currency?? r'$';
+    final symbol = ref.watch(currencySymbolProvider);
 
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
@@ -60,14 +59,20 @@ class _AccumulatedSectionState extends ConsumerState<AccumulatedSection> {
           loading: () => CircularProgressIndicator(),
           error: (e, _) => Text(e.toString()),
           data: (f) {
-            final goalFormated = fmt(f.target, symbol: symbol);
-
             return Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  "${l10n.goalLabel} $goalFormated",
-                  style: TextStyle(color: colorScheme.onSurfaceVariant),
+                TweenAnimationBuilder(
+                  tween: Tween<double>(begin: 0, end: f.target),
+                  duration: const Duration(milliseconds: 900),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, _) {
+                    final goalFormated = fmt(value, symbol: symbol);
+                    return Text(
+                      "${l10n.goalLabel} $goalFormated",
+                      style: TextStyle(color: colorScheme.onSurfaceVariant),
+                    );
+                  },
                 ),
                 TweenAnimationBuilder<double>(
                   tween: Tween<double>(
