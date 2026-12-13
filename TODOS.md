@@ -22,7 +22,15 @@
 
 ## `lib/core/notifications/installation_providers.dart:8` — flujo de instalación iOS-only
 - **Type:** TODO
-- **Description:** El flujo de instalación (y con él el recordatorio de reinstalación) es iOS-only: `Platform.isIOS` devuelve `null` en Android, así que `NotificationScheduler` nunca programa nada allí. Si se habilita en Android, revisar el permiso `POST_NOTIFICATIONS` en runtime (API 33+) y los canales de notificación (`reinstall_reminder`) antes de activarlo.
+- **Description:** El flujo de instalación (y con él el recordatorio de reinstalación) es iOS-only: en Android `Platform.isIOS` devuelve `false` (quien devuelve `null` es el provider, que sale antes por esa rama), así que `NotificationScheduler` nunca programa nada allí. Si se habilita en Android, revisar el permiso `POST_NOTIFICATIONS` en runtime (API 33+) y los canales de notificación (`reinstall_reminder`) antes de activarlo.
+
+## `lib/core/notifications/notification_repository.dart:98` — canal Android `reinstall_reminder`
+- **Type:** TODO
+- **Description:** El canal se crea con el id `reinstall_reminder`, el nombre `Reinstall reminder` y una descripción en inglés. Android fija la importancia y el comportamiento del canal al crearlo, así que esos textos conviene tenerlos bien desde el principio (recrear el canal con el mismo id solo actualiza nombre/descripción, no la importancia). Si Android llega a programar recordatorios de verdad, mover nombre y descripción a l10n en el punto de creación y decidir si se cambia el id para regenerar el canal en dispositivos que ya lo tengan.
+
+## `lib/main.dart:98` — `_preloadGoogleFonts` tras un fallo
+- **Type:** TODO
+- **Description:** El preload ya no bloquea el primer frame y tiene timeout de 5 s, pero `google_fonts` limpia la caché cuando una descarga falla: cada arranque vuelve a intentar la descarga desde cero. Si se confirma que es un coste recurrente en redes lentas, considerar una caché negativa (recordar el fallo hasta el siguiente arranque/versión) o servir la fuente desde `assets/` en vez de la red.
 
 ## `pubspec.yaml` — plugins que aplican su propio KGP
 - **Type:** TODO

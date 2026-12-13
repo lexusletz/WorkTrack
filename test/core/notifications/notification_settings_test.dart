@@ -28,8 +28,8 @@ void main() {
       expect(settings.iOS!.requestAlertPermission, isFalse);
       expect(settings.iOS!.requestBadgePermission, isFalse);
       expect(settings.iOS!.requestSoundPermission, isFalse);
-      // IOSInitializationSettings is kept on purpose: the plugin maps it
-      // separately to carry the CarPlay permission field.
+      // IOSInitializationSettings is kept because it is the type the plugin
+      // documents for iOS; in 23.0.4 it maps the same as Darwin settings.
       expect(settings.iOS, isA<IOSInitializationSettings>());
     });
 

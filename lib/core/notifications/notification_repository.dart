@@ -7,7 +7,11 @@ import 'package:timezone/timezone.dart' as tz;
 import '../../l10n/app_localizations.dart';
 
 class NotificationRepository {
-  /// Android notification icon; the mipmap launcher exists on every flavor.
+  /// Android notification icon.
+  ///
+  /// The resource lives in `android/app/src/main/res`; there are no product
+  /// flavors, and the plugin's own manifest is merged on top of `src/main`, so
+  /// the launcher mipmap is always available in the built APK.
   static const String androidDefaultIcon = '@mipmap/ic_launcher';
 
   /// Channel used for both the "expiring soon" and "expired" reminders.
@@ -21,9 +25,11 @@ class NotificationRepository {
   /// [InitializationSettings] is platform-gated by the plugin: initializing on
   /// Android without `android` settings throws
   /// `ArgumentError: Android settings must be set...`, so every platform we
-  /// ship needs an entry. iOS uses [IOSInitializationSettings] on purpose —
-  /// the plugin maps it differently than [DarwinInitializationSettings] to keep
-  /// the CarPlay permission field.
+  /// ship needs an entry.
+  ///
+  /// iOS keeps [IOSInitializationSettings] (a [DarwinInitializationSettings]
+  /// subclass) because it is the type the plugin documents for iOS; in 23.0.4
+  /// both are mapped identically, the only difference being the CarPlay field.
   @visibleForTesting
   static InitializationSettings buildInitializationSettings() {
     const iosSettings = IOSInitializationSettings(
@@ -80,9 +86,6 @@ class NotificationRepository {
       return;
     }
 
-    await plugin.cancel(id: 1);
-    await plugin.cancel(id: 2);
-
     final now = DateTime.now();
     final dayBefore = expirationDate.subtract(const Duration(days: 1));
 
@@ -107,26 +110,42 @@ class NotificationRepository {
       macOS: iosDetails,
     );
 
-    if (dayBefore.isAfter(now)) {
-      await plugin.zonedSchedule(
-        id: 1,
-        title: l10n.sideloadExpiringSoonTitle,
-        body: l10n.sideloadExpiringSoonBody,
-        scheduledDate: tz.TZDateTime.from(dayBefore, tz.local),
-        notificationDetails: details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      );
-    }
+    try {
+      await plugin.cancel(id: 1);
+      await plugin.cancel(id: 2);
 
-    if (expirationDate.isAfter(now)) {
-      await plugin.zonedSchedule(
-        id: 2,
-        title: l10n.sideloadExpiredTitle,
-        body: l10n.sideloadExpiredBody,
-        scheduledDate: tz.TZDateTime.from(expirationDate, tz.local),
-        notificationDetails: details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      if (dayBefore.isAfter(now)) {
+        await plugin.zonedSchedule(
+          id: 1,
+          title: l10n.sideloadExpiringSoonTitle,
+          body: l10n.sideloadExpiringSoonBody,
+          scheduledDate: tz.TZDateTime.from(dayBefore, tz.local),
+          notificationDetails: details,
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        );
+      }
+
+      if (expirationDate.isAfter(now)) {
+        await plugin.zonedSchedule(
+          id: 2,
+          title: l10n.sideloadExpiredTitle,
+          body: l10n.sideloadExpiredBody,
+          scheduledDate: tz.TZDateTime.from(expirationDate, tz.local),
+          notificationDetails: details,
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        );
+      }
+    } catch (error, stackTrace) {
+      // The caller is a post-frame callback, so an escaping error would surface
+      // as an unhandled exception with no UI. Android rejects exact alarms when
+      // the permission is withheld (`exact_alarms_not_permitted`) and any other
+      // platform call can fail on a device. The timestamp is deliberately not
+      // written: the next launch retries the schedule.
+      debugPrint(
+        'Reinstall reminder scheduling failed (non-fatal): '
+        '$error\n$stackTrace',
       );
+      return;
     }
 
     await prefs.setInt(
