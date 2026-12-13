@@ -61,12 +61,16 @@ class CalendarGrid extends ConsumerWidget {
                 .map(
                   (h) => Expanded(
                     child: Center(
-                      child: Text(
-                        h,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                          color: colorScheme.onSurfaceVariant,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          h,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ),
@@ -76,50 +80,67 @@ class CalendarGrid extends ConsumerWidget {
           ),
         ),
         Expanded(
-          child: GridView.builder(
-            padding: const EdgeInsets.only(bottom: 8),
-            physics: NeverScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              childAspectRatio: 1.15,
-            ),
-            itemCount: leadingBlanks + daysInMonth,
-            itemBuilder: (_, i) {
-              if (i < leadingBlanks) return const SizedBox.shrink();
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final int rows = (leadingBlanks + daysInMonth + 6) ~/ 7;
+              const double cellAspectRatio = 1.15;
+              const double bottomPadding = 8;
+              final double cellHeight =
+                  constraints.maxWidth / 7 / cellAspectRatio;
+              // Prefer the regular square-ish cells. When the viewport is too
+              // short (1.3 text scale, small phone) the grid becomes scrollable
+              // instead of clipping the last week beyond reach.
+              final bool fitsHeight =
+                  rows * cellHeight + bottomPadding <= constraints.maxHeight;
 
-              final dayNum = i - leadingBlanks + 1;
+              return GridView.builder(
+                padding: const EdgeInsets.only(bottom: bottomPadding),
+                physics: fitsHeight
+                    ? const NeverScrollableScrollPhysics()
+                    : null,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 7,
+                  childAspectRatio: cellAspectRatio,
+                ),
+                itemCount: leadingBlanks + daysInMonth,
+                itemBuilder: (_, i) {
+                  if (i < leadingBlanks) return const SizedBox.shrink();
 
-              final date = DateTime(
-                browsedMonth.year,
-                browsedMonth.month,
-                dayNum,
-              );
+                  final dayNum = i - leadingBlanks + 1;
 
-              final log = logMap[WorkLog.keyFor(date)];
-              final status = settings != null
-                  ? dayStatusFor(date, log, settings)
-                  : DayStatus.NONWORKDAY;
-              final isSelected =
-                  selectedDay != null &&
-                  selectedDay.year == date.year &&
-                  selectedDay.month == date.month &&
-                  selectedDay.day == date.day;
-              final isToday = date == today;
+                  final date = DateTime(
+                    browsedMonth.year,
+                    browsedMonth.month,
+                    dayNum,
+                  );
 
-              return DayCell(
-                day: dayNum,
-                status: status,
-                isSelected: isSelected,
-                isToday: isToday,
-                hoursWorked: log?.hoursWorked,
-                onTap: () {
-                  ref.read(selectedDayProvider.notifier).state = date;
-                  if (MediaQuery.of(context).size.width < 600) {
-                    showSpringBottomSheet(
-                      context: context,
-                      builder: (_) => DayEditorPanel(),
-                    );
-                  }
+                  final log = logMap[WorkLog.keyFor(date)];
+                  final status = settings != null
+                      ? dayStatusFor(date, log, settings)
+                      : DayStatus.NONWORKDAY;
+                  final isSelected =
+                      selectedDay != null &&
+                      selectedDay.year == date.year &&
+                      selectedDay.month == date.month &&
+                      selectedDay.day == date.day;
+                  final isToday = date == today;
+
+                  return DayCell(
+                    day: dayNum,
+                    status: status,
+                    isSelected: isSelected,
+                    isToday: isToday,
+                    hoursWorked: log?.hoursWorked,
+                    onTap: () {
+                      ref.read(selectedDayProvider.notifier).state = date;
+                      // Same interaction on every width: the editor is a
+                      // modal sheet, never a permanently mounted side panel.
+                      showSpringBottomSheet(
+                        context: context,
+                        builder: (_) => const DayEditorPanel(),
+                      );
+                    },
+                  );
                 },
               );
             },

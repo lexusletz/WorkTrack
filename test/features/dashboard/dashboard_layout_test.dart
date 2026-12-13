@@ -1,0 +1,222 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:worktrack/core/preferences/domain/preferences_model.dart';
+import 'package:worktrack/core/preferences/domain/preferences_repository_interface.dart';
+import 'package:worktrack/core/preferences/domain/preferences_save_status.dart';
+import 'package:worktrack/core/preferences/providers/preferences_providers.dart';
+import 'package:worktrack/core/theme/app_theme.dart';
+import 'package:worktrack/core/utils/result.dart';
+import 'package:worktrack/core/widgets/spring_bottom_sheet.dart';
+import 'package:worktrack/core/worklog/worklog_model.dart';
+import 'package:worktrack/core/worklog/worklog_providers.dart';
+import 'package:worktrack/features/dashboard/dashboard_screen.dart';
+import 'package:worktrack/features/dashboard/widgets/day_cell.dart';
+import 'package:worktrack/features/dashboard/widgets/day_editor_panel.dart';
+import 'package:worktrack/features/dashboard/widgets/month_calendar.dart';
+import 'package:worktrack/l10n/app_localizations.dart';
+
+/// Hand-written fakes. The project has no mocking package (see AGENTS.md).
+class _FakePreferencesRepository implements PreferencesRepositoryInterface {
+  @override
+  Future<Result<Preferences>> load() async => const Ok(Preferences.defaults);
+
+  @override
+  Future<Result<PreferencesSaveStatus>> save(Preferences prefs) async =>
+      const Ok(PreferencesSaveStatus.synced);
+}
+
+/// Mounts the real [DashboardScreen] with just the providers it needs.
+///
+/// The worklog stream is overridden instead of opening a Hive box: the
+/// dashboard only reads it through `worklogsForMonthProvider`. The seeded
+/// entries keep the accumulated amount wide enough to exercise the text-scale
+/// fitting paths.
+Future<void> _pumpDashboard(
+  WidgetTester tester, {
+  required Size size,
+  double textScale = 1.0,
+}) async {
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        preferencesRepositoryProvider.overrideWithValue(
+          _FakePreferencesRepository(),
+        ),
+        worklogsForMonthProvider.overrideWith((_, month) {
+          // Seed the elapsed days so the accumulated amount is wide enough to
+          // exercise the FittedBox/stacked-amount paths at 1.3x.
+          final now = DateTime.now();
+          final bool currentMonth =
+              month.year == now.year && month.month == now.month;
+          final int lastDay = currentMonth ? now.day : 0;
+          return Stream<List<WorkLog>>.value([
+            for (int day = 1; day <= lastDay; day++)
+              WorkLog(
+                date: DateTime(month.year, month.month, day),
+                hoursWorked: 12,
+              ),
+          ]);
+        }),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.build(),
+        locale: const Locale('es'),
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const DashboardScreen(),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('wide dashboard layout', () {
+    testWidgets('uses a 30/70 split with a full-height calendar', (
+      tester,
+    ) async {
+      await _pumpDashboard(tester, size: const Size(1024, 768));
+
+      final summary = tester.getRect(find.byKey(kDashboardSummaryKey));
+      final calendar = tester.getRect(find.byType(MonthCalendar));
+      final contentWidth = summary.width + calendar.width;
+
+      expect(summary.width / contentWidth, closeTo(0.3, 0.01));
+      expect(calendar.width / contentWidth, closeTo(0.7, 0.01));
+      expect(summary.right, closeTo(calendar.left, 0.01));
+      expect(calendar.height, closeTo(768, 0.5));
+
+      // #47: no permanent side panel, no reserved gutter for the editor.
+      expect(find.byType(DayEditorPanel), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('tapping a day opens the editor as a bottom sheet', (
+      tester,
+    ) async {
+      await _pumpDashboard(tester, size: const Size(1024, 768));
+      expect(find.byType(DayEditorPanel), findsNothing);
+
+      await tester.tap(find.byType(DayCell).first);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DayEditorPanel), findsOneWidget);
+      expect(find.byType(SheetContainer), findsOneWidget);
+      expect(
+        tester.getRect(find.byType(SheetContainer)).bottom,
+        closeTo(768, 0.5),
+        reason: 'the sheet must be anchored to the bottom edge',
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('fits 600x800 at text scale 1.3', (tester) async {
+      await _pumpDashboard(
+        tester,
+        size: const Size(600, 800),
+        textScale: 1.3,
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(kDashboardSummaryKey), findsOneWidget);
+      expect(find.byType(MonthCalendar), findsOneWidget);
+      expect(find.byType(DayCell), findsWidgets);
+      expect(find.textContaining('OBJETIVO'), findsOneWidget);
+      expect(find.text('ESTIMADO'), findsOneWidget);
+      expect(find.byType(DayEditorPanel), findsNothing);
+      expect(
+        tester.getRect(find.byType(MonthCalendar)).height,
+        closeTo(800, 0.5),
+      );
+    });
+
+    testWidgets('scrolls the summary when the viewport is shorter', (
+      tester,
+    ) async {
+      await _pumpDashboard(
+        tester,
+        size: const Size(1024, 240),
+        textScale: 1.3,
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(kDashboardSummaryKey), findsOneWidget);
+      expect(find.byType(MonthCalendar), findsOneWidget);
+
+      final scrollable = find.descendant(
+        of: find.byKey(kDashboardSummaryKey),
+        matching: find.byType(Scrollable),
+      );
+      expect(scrollable, findsOneWidget);
+      expect(
+        tester.state<ScrollableState>(scrollable).position.maxScrollExtent,
+        greaterThan(0),
+        reason: 'short viewports must scroll the summary instead of overflowing',
+      );
+
+      await tester.drag(
+        find.byKey(kDashboardSummaryKey),
+        const Offset(0, -120),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('compact dashboard at text scale 1.3', () {
+    for (final size in const <Size>[
+      Size(320, 568),
+      Size(360, 800),
+      Size(412, 915),
+    ]) {
+      testWidgets('${size.width.toInt()}x${size.height.toInt()} does not '
+          'overflow and keeps the calendar on screen', (tester) async {
+        await _pumpDashboard(tester, size: size, textScale: 1.3);
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(MonthCalendar), findsOneWidget);
+        expect(find.byType(DayCell), findsWidgets);
+        expect(find.text('ESTIMADO'), findsOneWidget);
+        expect(find.text('RESTANTE'), findsOneWidget);
+        expect(find.textContaining('OBJETIVO'), findsOneWidget);
+        expect(find.text('Lun'), findsOneWidget);
+        expect(find.text('Dom'), findsOneWidget);
+        expect(find.byType(DayEditorPanel), findsNothing);
+
+        final calendar = tester.getRect(find.byType(MonthCalendar));
+        expect(calendar.top, greaterThanOrEqualTo(0));
+        expect(calendar.bottom, lessThanOrEqualTo(size.height));
+      });
+    }
+
+    testWidgets('tapping a day still opens the editor as a bottom sheet', (
+      tester,
+    ) async {
+      await _pumpDashboard(
+        tester,
+        size: const Size(320, 568),
+        textScale: 1.3,
+      );
+      expect(find.byType(DayEditorPanel), findsNothing);
+
+      await tester.tap(find.byType(DayCell).first);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DayEditorPanel), findsOneWidget);
+      expect(find.byType(SheetContainer), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

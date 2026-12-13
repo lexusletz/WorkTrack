@@ -108,6 +108,9 @@ class _MonthCalendarState extends ConsumerState<MonthCalendar> {
                     return Center(
                       child: Text(
                         _label(month, locale),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: Theme.of(context).colorScheme.onSurface,

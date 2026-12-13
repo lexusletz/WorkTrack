@@ -46,28 +46,35 @@ class _HourFieldState extends ConsumerState<HourField> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _buildButton(colorScheme, "-", decrementHours),
-              Column(
-                children: [
-                  Text(
-                    AppLocalizations.of(context)!.hoursLabel,
-                    style: TextStyle(
-                      color: colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.center,
+                  child: Column(
+                    children: [
+                      Text(
+                        AppLocalizations.of(context)!.hoursLabel,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                      TextNumberAnimation(
+                        duration: Duration(milliseconds: 850),
+                        value: widget.value,
+                        style: TextStyle(
+                          color: const Color(0xFFf4f1e8),
+                          fontSize: 48,
+                          fontWeight: FontWeight.w500
+                        ),
+                        decimals: 2,
+                        curve: Curves.easeOutCubic,
+                      ),
+                    ],
                   ),
-                  TextNumberAnimation(
-                    duration: Duration(milliseconds: 850),
-                    value: widget.value,
-                    style: TextStyle(
-                      color: const Color(0xFFf4f1e8),
-                      fontSize: 48,
-                      fontWeight: FontWeight.w500
-                    ),
-                    decimals: 2,
-                    curve: Curves.easeOutCubic,
-                  ),
-                ],
+                ),
               ),
               _buildButton(colorScheme, "+", incrementHours),
             ],

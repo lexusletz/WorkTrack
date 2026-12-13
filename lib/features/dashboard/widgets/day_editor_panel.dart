@@ -124,6 +124,9 @@ class _DayEditorPanelState extends ConsumerState<DayEditorPanel> {
           SizedBox(height: 18),
           Text(
             AppDateUtils.getFormattedDate(selectedDay, locale: Localizations.localeOf(context).languageCode),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
             style: TextStyle(fontSize: 16, color: kAppTextAccessible),
           ),
           const SizedBox(height: 20),
@@ -137,22 +140,29 @@ class _DayEditorPanelState extends ConsumerState<DayEditorPanel> {
           ),
           CustomDivider(),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 AppLocalizations.of(context)!.equivalentLabel,
+                maxLines: 1,
                 style: TextStyle(color: kAppTextAccessible),
               ),
-              TextNumberAnimation(
-                duration: Duration(milliseconds: 800),
-                value: equivalence,
-                currencySymbol: symbol,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: colorScheme.primary,
+              const SizedBox(width: 10),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: TextNumberAnimation(
+                    duration: Duration(milliseconds: 800),
+                    value: equivalence,
+                    currencySymbol: symbol,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.primary,
+                    ),
+                    decimals: 2,
+                    curve: Curves.easeOutCubic,
+                  ),
                 ),
-                decimals: 2,
-                curve: Curves.easeOutCubic,
               ),
             ],
           ),

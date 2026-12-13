@@ -24,33 +24,50 @@ class _AccumulatedSectionState extends ConsumerState<AccumulatedSection> {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
 
+    final Widget symbolText = Text(
+      symbol,
+      style: TextStyle(
+        color: colorScheme.onSurfaceVariant,
+        fontSize: 24,
+        fontWeight: FontWeight.w500,
+      ),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(
-              symbol,
-              style: TextStyle(
-                color: colorScheme.onSurfaceVariant,
-                fontSize: 24,
-                fontWeight: FontWeight.w500,
+        forecastAsync.when(
+          loading: () => Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              symbolText,
+              const Expanded(child: LinearProgressIndicator()),
+            ],
+          ),
+          error: (e, _) => Text(e.toString()),
+          data: (f) => SizedBox(
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              // The symbol and the amount scale as one group so their
+              // baseline stays aligned when the figure has to shrink.
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  symbolText,
+                  _AnimatedSplitAmount(
+                    duration: const Duration(milliseconds: 900),
+                    value: f.accumulated,
+                    curve: Curves.easeInCubic,
+                  ),
+                ],
               ),
             ),
-            Expanded(
-              child: forecastAsync.when(
-                loading: () => LinearProgressIndicator(),
-                error: (e, _) => Text(e.toString()),
-                data: (f) => _AnimatedSplitAmount(
-                  duration: const Duration(milliseconds: 900),
-                  value: f.accumulated,
-                  curve: Curves.easeInCubic,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
         SizedBox(height: 10),
         forecastAsync.when(
@@ -58,20 +75,27 @@ class _AccumulatedSectionState extends ConsumerState<AccumulatedSection> {
           error: (e, _) => Text(e.toString()),
           data: (f) {
             return Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                TweenAnimationBuilder(
-                  tween: Tween<double>(begin: 0, end: f.target),
-                  duration: const Duration(milliseconds: 900),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, value, _) {
-                    final goalFormated = fmt(value, symbol: symbol);
-                    return Text(
-                      "${l10n.goalLabel} $goalFormated",
-                      style: TextStyle(color: colorScheme.onSurfaceVariant),
-                    );
-                  },
+                Expanded(
+                  child: TweenAnimationBuilder(
+                    tween: Tween<double>(begin: 0, end: f.target),
+                    duration: const Duration(milliseconds: 900),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, value, _) {
+                      final goalFormated = fmt(value, symbol: symbol);
+                      return FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          "${l10n.goalLabel} $goalFormated",
+                          maxLines: 1,
+                          style: TextStyle(color: colorScheme.onSurfaceVariant),
+                        ),
+                      );
+                    },
+                  ),
                 ),
+                const SizedBox(width: 8),
                 TweenAnimationBuilder<double>(
                   tween: Tween<double>(
                     begin: 0,
@@ -81,6 +105,7 @@ class _AccumulatedSectionState extends ConsumerState<AccumulatedSection> {
                   curve: Curves.easeOutCubic,
                   builder: (context, value, _) => Text(
                     "${value.toPercentageString()}%",
+                    maxLines: 1,
                     style: TextStyle(
                       color: colorScheme.primary,
                       fontWeight: FontWeight.w600,

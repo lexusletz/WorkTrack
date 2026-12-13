@@ -52,16 +52,25 @@ class DayCell extends StatelessWidget {
           padding: const EdgeInsets.all(6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                day.toString().padLeft(2, '0'),
-                style: TextStyle(
-                  fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
-                  color: _textColors[status],
-                  fontSize: 12,
+              // Scale the number down instead of overflowing when the grid
+              // rows tighten at the 1.3 text scale on short viewports.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.topLeft,
+                  child: Text(
+                    day.toString().padLeft(2, '0'),
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+                      color: _textColors[status],
+                      fontSize: 12,
+                    ),
+                  ),
                 ),
               ),
-              Spacer(),
               if (hoursWorked != null && hoursWorked! > 0)
                 Container(
                   width: 6,
