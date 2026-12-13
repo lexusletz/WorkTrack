@@ -61,17 +61,11 @@ void main() async {
   final logicalShortestSide =
       view.physicalSize.shortestSide / view.devicePixelRatio;
 
-  if (logicalShortestSide < 600) {
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-      DeviceOrientation.portraitDown,
-    ]);
-  } else {
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
-  }
+  // Non-fatal: a platform failure here must not stop the app from starting.
+  await runNonFatal(
+    'orientation',
+    () => applyPreferredOrientationPolicy(logicalShortestSide),
+  );
 
   ErrorWidget.builder = (details) => FriendlyErrorView(details: details);
 
@@ -85,6 +79,33 @@ void main() async {
       child: const WorkTrackApp(),
     ),
   );
+}
+
+/// The app's orientation policy.
+///
+/// Phones (logical `shortestSide < 600`) stay locked to portrait: the compact
+/// layouts are designed for it. From 600 dp up the policy is `null`, i.e. "do
+/// not call `SystemChrome.setPreferredOrientations`": tablets and desktop
+/// windows then follow the physical device orientation instead of being forced
+/// into landscape, which used to hide the portrait layout entirely (#49).
+List<DeviceOrientation>? preferredOrientationsFor(double shortestSide) {
+  if (shortestSide < 600) {
+    return const <DeviceOrientation>[
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ];
+  }
+  return null;
+}
+
+/// Applies [preferredOrientationsFor] on the running device.
+///
+/// A `null` policy is a deliberate no-op: the platform keeps its default and
+/// the user can rotate freely, so no call is made at all (#49).
+Future<void> applyPreferredOrientationPolicy(double shortestSide) async {
+  final orientations = preferredOrientationsFor(shortestSide);
+  if (orientations == null) return;
+  await SystemChrome.setPreferredOrientations(orientations);
 }
 
 void _configureLogging() {
