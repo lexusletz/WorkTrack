@@ -24,25 +24,44 @@ import 'core/worklog/worklog_model.dart';
 import 'core/worklog/worklog_providers.dart';
 import 'l10n/app_localizations.dart';
 
+/// Runs [task] without letting a failure escape.
+///
+/// Startup work that the first frame does not depend on (notifications,
+/// network font preloading, …) must never abort `main()`: an unhandled error
+/// there means the user stares at a blank window. Failures are reported through
+/// [onError] when given, otherwise logged with [debugPrint].
+Future<void> runNonFatal(
+  String label,
+  Future<void> Function() task, {
+  void Function(Object error, StackTrace stackTrace)? onError,
+}) async {
+  try {
+    await task();
+  } catch (error, stackTrace) {
+    if (onError != null) {
+      onError(error, stackTrace);
+      return;
+    }
+    debugPrint('startup: "$label" failed (non-fatal): $error\n$stackTrace');
+  }
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final results = await Future.wait([
-    _initTimeZones(),
-    NotificationRepository.initialize(),
-    SharedPreferences.getInstance(),
-    _initHive(),
-    PackageInfo.fromPlatform(),
+  _configureLogging();
+
+  // Fatal on purpose: the widget tree cannot be built without these, and a
+  // half-initialized app would fail later with a much worse error.
+  final prefs = await SharedPreferences.getInstance();
+  final worklogBox = await _initHive();
+  final packageInfo = await PackageInfo.fromPlatform();
+
+  await Future.wait([
+    runNonFatal('timezones', _initTimeZones),
+    runNonFatal('notifications', NotificationRepository.initialize),
+    runNonFatal('google_fonts', _preloadGoogleFonts),
   ]);
-
-  final prefs = results[2] as SharedPreferences;
-  final worklogBox = results[3] as Box<WorkLog>;
-  final packageInfo = results[4] as PackageInfo;
-
-  Logger.root.level = Level.ALL;
-  Logger.root.onRecord.listen((record) {
-    debugPrint('${record.level.name}: ${record.time}: ${record.message}');
-  });
 
   final view = WidgetsBinding.instance.platformDispatcher.views.first;
   final logicalShortestSide =
@@ -60,13 +79,6 @@ void main() async {
     ]);
   }
 
-  await GoogleFonts.pendingFonts([
-    GoogleFonts.geologica(fontWeight: FontWeight.w400),
-    GoogleFonts.geologica(fontWeight: FontWeight.w500),
-    GoogleFonts.geologica(fontWeight: FontWeight.w600),
-    GoogleFonts.geologica(fontWeight: FontWeight.w700),
-  ]);
-
   ErrorWidget.builder = (details) => FriendlyErrorView(details: details);
 
   runApp(
@@ -80,6 +92,24 @@ void main() async {
     ),
   );
 }
+
+void _configureLogging() {
+  Logger.root.level = Level.ALL;
+  Logger.root.onRecord.listen((record) {
+    debugPrint('${record.level.name}: ${record.time}: ${record.message}');
+  });
+}
+
+/// Warms the Geologica glyphs used by the theme.
+///
+/// Downloads on a cold cache, so it is best-effort: offline the call throws and
+/// text renders with the fallback family instead.
+Future<void> _preloadGoogleFonts() => GoogleFonts.pendingFonts([
+  GoogleFonts.geologica(fontWeight: FontWeight.w400),
+  GoogleFonts.geologica(fontWeight: FontWeight.w500),
+  GoogleFonts.geologica(fontWeight: FontWeight.w600),
+  GoogleFonts.geologica(fontWeight: FontWeight.w700),
+]);
 
 Future<void> _initTimeZones() async {
   tzdata.initializeTimeZones();
