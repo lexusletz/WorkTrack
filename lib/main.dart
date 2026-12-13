@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -41,14 +39,20 @@ void main() async {
     PackageInfo.fromPlatform(),
   ).wait;
 
-  // Fonts download on a cold cache and can be slow or unreachable: start them
-  // without awaiting so they never delay the first frame. Text renders with the
-  // fallback family until they land.
-  unawaited(runNonFatal('google_fonts', _preloadGoogleFonts));
-
-  // Timezones initialize in memory and the notification plugin init is a single
-  // platform call: both are cheap enough to await before the first frame.
+  // None of this is fatal: each task is guarded so a failure cannot abort
+  // `main()` and leave the user with a blank window.
+  //
+  // The font preload is awaited *on purpose*, i.e. it is not fire-and-forget.
+  // Starting the google_fonts download concurrently with the engine brought up
+  // a native SIGSEGV in `libflutter.so` on debug + Impeller builds: 16/30 cold
+  // launches crashed on Pixel_10/API 37, versus 0/15 when the download was
+  // awaited (#41). Release was unaffected. The 5 s timeout caps the worst case,
+  // and text still renders with the fallback family when fonts never land.
+  //
+  // TODO: investigate the engine race (or start the preload from a post-frame
+  // callback) in a separate issue before making it concurrent again.
   await Future.wait([
+    runNonFatal('google_fonts', _preloadGoogleFonts),
     runNonFatal('timezones', _initTimeZones),
     runNonFatal('notifications', NotificationRepository.initialize),
   ]);
