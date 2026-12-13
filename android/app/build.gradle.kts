@@ -6,7 +6,12 @@ plugins {
 
 android {
     namespace = "io.github.lexusletz.worktrack"
-    compileSdk = flutter.compileSdkVersion
+    // Deliberately pinned instead of using flutter.compileSdkVersion (36 in Flutter 3.50.1):
+    // flutter_local_notifications 23.0.4, permission_handler_android 14.1.1 and
+    // androidx.core:core(-ktx) 1.19.0 publish AAR metadata that requires compiling against
+    // Android API 37, so going back to 36 breaks :app:checkDebugAarMetadata. Lowering this
+    // is not a supported downgrade; revisit once Flutter's CompileSdkVersion reaches 37.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
