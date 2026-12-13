@@ -7,6 +7,7 @@ import 'package:worktrack/core/preferences/domain/preferences_save_status.dart';
 import 'package:worktrack/core/preferences/providers/preferences_providers.dart';
 import 'package:worktrack/core/theme/app_theme.dart';
 import 'package:worktrack/core/utils/result.dart';
+import 'package:worktrack/core/widgets/bottom_padding.dart';
 import 'package:worktrack/core/widgets/spring_bottom_sheet.dart';
 import 'package:worktrack/core/worklog/worklog_model.dart';
 import 'package:worktrack/core/worklog/worklog_providers.dart';
@@ -36,10 +37,12 @@ Future<void> _pumpDashboard(
   WidgetTester tester, {
   required Size size,
   double textScale = 1.0,
+  FakeViewPadding viewPadding = const FakeViewPadding(),
 }) async {
   tester.view
     ..physicalSize = size
-    ..devicePixelRatio = 1.0;
+    ..devicePixelRatio = 1.0
+    ..viewPadding = viewPadding;
   addTearDown(tester.view.reset);
 
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
@@ -106,7 +109,13 @@ void main() {
     testWidgets('tapping a day opens the editor as a bottom sheet', (
       tester,
     ) async {
-      await _pumpDashboard(tester, size: const Size(1024, 768));
+      await _pumpDashboard(
+        tester,
+        size: const Size(1024, 768),
+        // A non-zero inset proves the sheet still adds its bottom padding
+        // inside the capped surface.
+        viewPadding: const FakeViewPadding(bottom: 24),
+      );
       expect(find.byType(DayEditorPanel), findsNothing);
 
       await tester.tap(find.byType(DayCell).first);
@@ -114,11 +123,41 @@ void main() {
 
       expect(find.byType(DayEditorPanel), findsOneWidget);
       expect(find.byType(SheetContainer), findsOneWidget);
+
+      final Rect sheet = tester.getRect(find.byType(SheetContainer));
       expect(
-        tester.getRect(find.byType(SheetContainer)).bottom,
+        sheet.width,
+        closeTo(kSheetMaxWidth, 1),
+        reason: 'wide screens must cap the sheet at kSheetMaxWidth',
+      );
+      expect(
+        sheet.center.dx,
+        closeTo(1024 / 2, 1),
+        reason: 'the capped sheet must be horizontally centered',
+      );
+      expect(
+        sheet.bottom,
         closeTo(768, 0.5),
         reason: 'the sheet must be anchored to the bottom edge',
       );
+
+      // The scrim still spans the whole screen, not just the sheet width.
+      // (Only the sheet route has a colored barrier; the home route keeps a
+      // transparent one, so target the animated barrier's child.)
+      final Finder scrim = find.descendant(
+        of: find.byType(AnimatedModalBarrier),
+        matching: find.byType(ModalBarrier),
+      );
+      expect(scrim, findsOneWidget);
+      final Rect barrier = tester.getRect(scrim);
+      expect(barrier.left, closeTo(0, 0.5));
+      expect(barrier.top, closeTo(0, 0.5));
+      expect(barrier.width, closeTo(1024, 0.5));
+      expect(barrier.height, closeTo(768, 0.5));
+
+      // Bottom safe-area padding is preserved inside the sheet.
+      expect(tester.getSize(find.byType(BottomPadding)).height, 24);
+
       expect(tester.takeException(), isNull);
     });
 
@@ -216,6 +255,11 @@ void main() {
 
       expect(find.byType(DayEditorPanel), findsOneWidget);
       expect(find.byType(SheetContainer), findsOneWidget);
+      expect(
+        tester.getRect(find.byType(SheetContainer)).width,
+        closeTo(320, 1),
+        reason: 'compact screens keep the sheet at full width',
+      );
       expect(tester.takeException(), isNull);
     });
   });

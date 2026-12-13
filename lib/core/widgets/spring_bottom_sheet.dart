@@ -1,7 +1,17 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/physics.dart';
 
 import '../theme/app_colors.dart';
+
+/// Maximum width of a sheet shown with [showSpringBottomSheet].
+///
+/// On screens wider than this the sheet is centered and capped instead of
+/// stretching edge to edge, so a modal does not become a full-width band on a
+/// tablet. 560 px is the content width used by the WorkTrack design; on
+/// narrower screens the sheet keeps the full screen width.
+const double kSheetMaxWidth = 560;
 
 /// Shows a modal sheet anchored to the bottom edge of the screen.
 ///
@@ -207,7 +217,13 @@ class SpringSheetRoute<T> extends PopupRoute<T> {
                 _endDrag(0);
               },
               child: SizedBox(
-                width: double.infinity,
+                // Wide screens cap the sheet at [kSheetMaxWidth] and center it
+                // through the enclosing Align; the scrim still comes from the
+                // route and covers the whole screen.
+                width: math.min(
+                  MediaQuery.sizeOf(context).width,
+                  kSheetMaxWidth,
+                ),
                 child: SheetContainer(
                   child: builder(context),
                 ),

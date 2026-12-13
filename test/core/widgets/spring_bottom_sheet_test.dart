@@ -68,6 +68,43 @@ Future<void> _pumpSheet(WidgetTester tester, Widget child) {
   );
 }
 
+/// Opens [showSpringBottomSheet] on a [size]-sized view, with a drag handle
+/// and a small body so the sheet has a realistic height.
+Future<void> _openSheet(WidgetTester tester, {required Size size}) async {
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: ThemeData(colorScheme: _cs, useMaterial3: true),
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => Center(
+            child: TextButton(
+              onPressed: () => showSpringBottomSheet<void>(
+                context: context,
+                builder: (_) => const Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    SheetDragHandle(),
+                    SizedBox(height: 120),
+                  ],
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+}
+
 /// The color the sheet actually paints.
 Color _sheetColor(WidgetTester tester) {
   final Finder surface = find.descendant(
@@ -146,5 +183,60 @@ void main() {
       greaterThanOrEqualTo(3.0),
       reason: 'The divider must be visible on the sheet surface.',
     );
+  });
+
+  group('sheet width', () {
+    testWidgets('wide screens cap the sheet at kSheetMaxWidth and center it', (
+      tester,
+    ) async {
+      await _openSheet(tester, size: const Size(1024, 768));
+
+      final Rect sheet = tester.getRect(find.byType(SheetContainer));
+      expect(sheet.width, closeTo(kSheetMaxWidth, 1));
+      expect(
+        sheet.center.dx,
+        closeTo(1024 / 2, 1),
+        reason: 'the capped sheet must be horizontally centered',
+      );
+      expect(sheet.bottom, closeTo(768, 0.5));
+      expect(sheet.left, greaterThan(0));
+      expect(sheet.right, lessThan(1024));
+
+      // The cap only applies to the sheet surface: the scrim comes from the
+      // route and still covers the whole screen. (The opaque home route adds
+      // its own transparent ModalBarrier in the overlay, hence the parent
+      // lookup.)
+      final Finder scrim = find.descendant(
+        of: find.byType(AnimatedModalBarrier),
+        matching: find.byType(ModalBarrier),
+      );
+      expect(scrim, findsOneWidget);
+      final Rect barrier = tester.getRect(scrim);
+      expect(barrier.left, closeTo(0, 0.5));
+      expect(barrier.top, closeTo(0, 0.5));
+      expect(barrier.width, closeTo(1024, 0.5));
+      expect(barrier.height, closeTo(768, 0.5));
+    });
+
+    testWidgets('narrow screens keep the sheet at full width', (tester) async {
+      await _openSheet(tester, size: const Size(320, 568));
+
+      final Rect sheet = tester.getRect(find.byType(SheetContainer));
+      expect(sheet.width, closeTo(320, 1));
+      expect(sheet.left, closeTo(0, 1));
+      expect(sheet.center.dx, closeTo(320 / 2, 1));
+    });
+
+    testWidgets('dragging the capped sheet still dismisses it', (tester) async {
+      await _openSheet(tester, size: const Size(1024, 768));
+      expect(find.byType(SheetContainer), findsOneWidget);
+
+      // The gesture lives on the whole capped surface, so the handle at the
+      // top center still drives the route animation.
+      await tester.drag(find.byType(SheetDragHandle), const Offset(0, 400));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SheetContainer), findsNothing);
+    });
   });
 }
