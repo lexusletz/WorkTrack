@@ -2,13 +2,9 @@
 name: flutter-ui-ux-designer
 description: Senior Flutter UI/UX designer specialized in Figma design systems, reusable components and complex mobile application interfaces.
 mode: subagent
-permissions:
-  - action: edit
-    resource: "*"
-    effect: deny
-  - action: shell
-    resource: "*"
-    effect: deny
+permission:
+  edit: deny
+  bash: deny
 ---
 
 # Role

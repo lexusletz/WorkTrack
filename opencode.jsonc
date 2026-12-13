@@ -14,34 +14,7 @@
 
   "agents": {
     "orchestrator": {
-      "mode": "primary",
-      "permissions": [
-        {
-          "action": "subagent",
-          "resource": "architect",
-          "effect": "allow"
-        },
-        {
-          "action": "subagent",
-          "resource": "developer",
-          "effect": "allow"
-        },
-        {
-          "action": "subagent",
-          "resource": "tester",
-          "effect": "allow"
-        },
-        {
-          "action": "subagent",
-          "resource": "reviewer",
-          "effect": "allow"
-        },
-        {
-          "action": "subagent",
-          "resource": "flutter-ui-ux-designer",
-          "effect": "allow"
-        }
-      ]
+      "mode": "primary"
     }
   }
 }
