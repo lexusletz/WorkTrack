@@ -19,84 +19,96 @@ class _FakeUpdaterRepository extends UpdaterRepository {
     checkCalls++;
     return result;
   }
-
-  // no override needed
 }
 
-PackageInfo _pkg() => PackageInfo(
-      appName: 'WorkTrack',
-      packageName: 'com.example.worktrack',
-      version: '1.0.0',
-      buildNumber: '1',
-    );
+PackageInfo _pkg({String version = '1.0.17'}) => PackageInfo(
+  appName: 'WorkTrack',
+  packageName: 'com.example.worktrack',
+  version: version,
+  buildNumber: '17',
+);
 
-Updater _updater({required bool hasNew}) => Updater(
-      isNewerVersionAvailable: hasNew,
-      currentVersion: '1.0.0',
-      newVersion: '2.0.0',
-      downloadUrl: hasNew ? 'http://example.com/app.apk' : null,
-    );
+Updater _updater({
+  required bool hasNew,
+  String currentVersion = '1.0.17',
+  String newVersion = '1.1.0',
+}) => Updater(
+  isNewerVersionAvailable: hasNew,
+  currentVersion: currentVersion,
+  newVersion: hasNew ? newVersion : '',
+  downloadUrl: hasNew ? 'https://example.com/WorkTrack.apk' : null,
+);
+
+Future<ProviderContainer> _pumpHost(
+  WidgetTester tester, {
+  required PackageInfo packageInfo,
+  required UpdaterRepository repository,
+}) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        packageInfoProvider.overrideWithValue(packageInfo),
+        updaterRepositoryProvider.overrideWithValue(repository),
+      ],
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const UpdaterHost(child: Scaffold(body: Text('home'))),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return ProviderScope.containerOf(tester.element(find.byType(UpdaterHost)));
+}
 
 void main() {
-  testWidgets('shows dialog when new version available', (tester) async {
-    final fake = _FakeUpdaterRepository(_pkg(), _updater(hasNew: true));
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          packageInfoProvider.overrideWithValue(_pkg()),
-          updaterRepositoryProvider.overrideWithValue(fake),
-        ],
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const UpdaterHost(child: Scaffold(body: Text('home'))),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+  testWidgets('shows the dialog when 1.1.0 is available from 1.0.17', (
+    tester,
+  ) async {
+    final packageInfo = _pkg();
+    final fake = _FakeUpdaterRepository(packageInfo, _updater(hasNew: true));
+
+    await _pumpHost(tester, packageInfo: packageInfo, repository: fake);
+
     expect(find.text('Update now'), findsOneWidget);
+    expect(find.text('Update Available - 1.1.0'), findsOneWidget);
+    expect(fake.checkCalls, 1);
   });
 
-  testWidgets('no dialog when up to date', (tester) async {
-    final fake = _FakeUpdaterRepository(_pkg(), _updater(hasNew: false));
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          packageInfoProvider.overrideWithValue(_pkg()),
-          updaterRepositoryProvider.overrideWithValue(fake),
-        ],
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const UpdaterHost(child: Scaffold(body: Text('home'))),
-        ),
-      ),
+  testWidgets('no dialog when the app is up to date', (tester) async {
+    final packageInfo = _pkg(version: '1.1.0');
+    final fake = _FakeUpdaterRepository(
+      packageInfo,
+      _updater(hasNew: false, currentVersion: '1.1.0'),
     );
-    await tester.pumpAndSettle();
+
+    await _pumpHost(tester, packageInfo: packageInfo, repository: fake);
+
     expect(find.text('Update now'), findsNothing);
   });
 
-  testWidgets('dialog shown only once for repeated same version', (tester) async {
-    final fake = _FakeUpdaterRepository(_pkg(), _updater(hasNew: true));
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          packageInfoProvider.overrideWithValue(_pkg()),
-          updaterRepositoryProvider.overrideWithValue(fake),
-        ],
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const UpdaterHost(child: Scaffold(body: Text('home'))),
-        ),
-      ),
+  testWidgets('dialog is shown only once for the same new version', (
+    tester,
+  ) async {
+    final packageInfo = _pkg();
+    final fake = _FakeUpdaterRepository(packageInfo, _updater(hasNew: true));
+    final container = await _pumpHost(
+      tester,
+      packageInfo: packageInfo,
+      repository: fake,
     );
-    await tester.pumpAndSettle();
-    // dismiss dialog
+
+    expect(find.text('Update now'), findsOneWidget);
+
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();
-    // trigger check again via lifecycle? simulate by calling notifier? Instead call checkForUpdates manually won't show because _dialogShown true until hasNew becomes false. 
-    // Simulate repeated check by re-invoking? We'll just assert one dialog shown initially.
+    expect(find.text('Update now'), findsNothing);
+
+    // A repeated check for the same version must not stack another dialog.
+    await container.read(updaterProvider.notifier).ensureChecked();
+    await tester.pumpAndSettle();
+
+    expect(fake.checkCalls, 2);
     expect(find.text('Update now'), findsNothing);
   });
 }

@@ -17,6 +17,12 @@ final updaterRepositoryProvider = Provider<UpdaterRepository>((ref) {
 class UpdaterNotifier extends Notifier<Updater> {
   final Logger logger = Logger('UpdaterNotifier');
 
+  /// The check currently in flight, if any.
+  ///
+  /// Shared by every caller of [ensureChecked] so two widgets that start at the
+  /// same time (the updater host and the changelog host) issue a single request.
+  Future<void>? _inFlight;
+
   @override
   Updater build() {
     return const Updater(
@@ -30,6 +36,17 @@ class UpdaterNotifier extends Notifier<Updater> {
   Future<void> checkForUpdates() async {
     final result = await ref.read(updaterRepositoryProvider).checkForUpdates();
     state = result;
+  }
+
+  /// Checks for updates, reusing the request already in progress.
+  ///
+  /// Callers await the shared future, then read [updaterProvider] to decide
+  /// what to render. Once the check finishes the slot is cleared, so a later
+  /// call checks again instead of returning stale state.
+  Future<void> ensureChecked() {
+    return _inFlight ??= checkForUpdates().whenComplete(() {
+      _inFlight = null;
+    });
   }
 
   Future<void> downloadAndInstallUpdate() async {

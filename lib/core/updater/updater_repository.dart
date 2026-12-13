@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:android_package_installer/android_package_installer.dart';
@@ -12,7 +13,19 @@ class UpdaterRepository {
 
   final PackageInfo _packageInfo;
 
-  UpdaterRepository(this._packageInfo);
+  /// Client used for the version check. Production uses the top-level
+  /// `http.get`; tests inject a client that hangs or answers slowly.
+  final http.Client? _client;
+
+  /// Upper bound for the version check so an unreachable GitHub cannot delay
+  /// startup or the changelog indefinitely.
+  final Duration requestTimeout;
+
+  UpdaterRepository(
+    this._packageInfo, {
+    http.Client? client,
+    this.requestTimeout = const Duration(seconds: 10),
+  }) : _client = client;
 
   Future<Updater> checkForUpdates() async {
     logger.info("Checking for updates...");
@@ -23,17 +36,14 @@ class UpdaterRepository {
         "https://raw.githubusercontent.com/lexusletz/WorkTrack/refs/heads/main/version.json",
       );
 
-      final response = await http.get(url);
+      final response = await (_client?.get(url) ?? http.get(url)).timeout(
+        requestTimeout,
+      );
       if (response.statusCode < 200 || response.statusCode >= 300) {
         logger.severe(
           "Error checking for updates: HTTP ${response.statusCode}: ${response.body}",
         );
-        return Updater(
-          isNewerVersionAvailable: false,
-          currentVersion: _packageInfo.version,
-          newVersion: "",
-          downloadUrl: null,
-        );
+        return _noUpdate();
       }
       final decodedResponse = jsonDecode(response.body) as Map<String, dynamic>;
 
@@ -54,16 +64,26 @@ class UpdaterRepository {
         newVersion: newVersionString,
         downloadUrl: isNewer ? downloadUrl : null,
       );
+    } on TimeoutException {
+      logger.severe(
+        "Error checking for updates: timed out after "
+        "${requestTimeout.inSeconds}s",
+      );
+      return _noUpdate();
     } catch (e) {
       logger.severe("Error checking for updates: $e");
-      return Updater(
-        isNewerVersionAvailable: false,
-        currentVersion: _packageInfo.version,
-        newVersion: "",
-        downloadUrl: null,
-      );
+      return _noUpdate();
     }
   }
+
+  /// A check that could not determine a newer version, so the app keeps
+  /// running and the changelog is not blocked.
+  Updater _noUpdate() => Updater(
+    isNewerVersionAvailable: false,
+    currentVersion: _packageInfo.version,
+    newVersion: "",
+    downloadUrl: null,
+  );
 
   Future<void> downloadNewVersion({required String downloadUrl}) async {
     logger.info("Downloading new version from $downloadUrl");

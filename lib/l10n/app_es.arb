@@ -123,5 +123,7 @@
     "versionLabel": "VERSIÓN V{version}",
     "updateDialogBody": "La versión {version} está disponible. ¿Deseas actualizar ahora?",
     "updateLaterLabel": "Más tarde",
-    "updateNowLabel": "Actualizar ahora"
+    "updateNowLabel": "Actualizar ahora",
+    "changelogTitle": "Novedades",
+    "changelogDismiss": "Entendido"
 }

@@ -234,4 +234,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get updateNowLabel => 'Actualizar ahora';
+
+  @override
+  String get changelogTitle => 'Novedades';
+
+  @override
+  String get changelogDismiss => 'Entendido';
 }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../preferences/providers/preferences_providers.dart';
 import '../widgets/app_button.dart';
 import '../updater/updater_providers.dart';
@@ -41,16 +42,34 @@ class _ChangelogHostState extends ConsumerState<ChangelogHost> {
       current: packageInfo.version,
       language: language,
     );
-    // First install: persist current version as baseline before returning.
+    // First install: persist the current version as the baseline and stay
+    // silent, so a brand-new install is not greeted with every release's
+    // notes. This also covers the migration path from <= 1.0.17: installing
+    // 1.1.0 requires uninstalling the debug-key build, which wipes
+    // SharedPreferences, so those users never reach this branch with an old
+    // `lastSeen`. They will not see this in-app changelog (intentional); these
+    // users only get the signing warning from docs/release-notes/v1.1.0.md.
+    // The in-app updater cannot deliver it: the old build has the old dialog.
     if (lastSeen == null) {
       ref.read(changelogServiceProvider).markSeen(packageInfo.version);
       return;
     }
     if (changes.isEmpty) return;
+
+    // The updater has priority: await the shared check (no duplicate request)
+    // and skip the changelog when an update is pending, so both hosts never
+    // stack two AlertDialogs.
+    await ref.read(updaterProvider.notifier).ensureChecked();
+    if (!mounted || ref.read(updaterProvider).hasNewVersion) return;
+
+    final l10n = AppLocalizations.of(context)!;
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text("What's new"),
+        // The 1.1.0 list has eight entries; keep it scrollable so large text
+        // sizes or short screens never overflow.
+        scrollable: true,
+        title: Text(l10n.changelogTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,7 +79,7 @@ class _ChangelogHostState extends ConsumerState<ChangelogHost> {
           AppButton(
             variant: AppButtonVariant.secondary,
             onTap: () => Navigator.of(ctx).pop(),
-            label: 'OK',
+            label: l10n.changelogDismiss,
           ),
         ],
       ),

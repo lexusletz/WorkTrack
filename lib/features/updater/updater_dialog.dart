@@ -20,6 +20,9 @@ class UpdaterDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
+      // Long localized bodies or large text sizes must scroll instead of
+      // clipping the dialog content.
+      scrollable: true,
       title: Text(l10n.updateDialogTitle(version)),
       content: Text(l10n.updateDialogBody(version)),
       actions: [

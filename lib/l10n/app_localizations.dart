@@ -505,6 +505,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update now'**
   String get updateNowLabel;
+
+  /// Title of the in-app changelog dialog shown after an update
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new'**
+  String get changelogTitle;
+
+  /// Button that dismisses the in-app changelog dialog
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get changelogDismiss;
 }
 
 class _AppLocalizationsDelegate

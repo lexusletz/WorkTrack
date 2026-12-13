@@ -30,7 +30,7 @@ class _UpdaterHostState extends ConsumerState<UpdaterHost> {
   }
 
   Future<void> _check() async {
-    await ref.read(updaterProvider.notifier).checkForUpdates();
+    await ref.read(updaterProvider.notifier).ensureChecked();
     if (!mounted) return;
     final updater = ref.read(updaterProvider);
     // Guard against malformed payloads (empty version string).
@@ -49,11 +49,6 @@ class _UpdaterHostState extends ConsumerState<UpdaterHost> {
         ),
       );
     }
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
   }
 
   @override

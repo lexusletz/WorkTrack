@@ -286,5 +286,13 @@
     "updateNowLabel": "Update now",
     "@updateNowLabel": {
         "description": "Confirm update dialog button"
+    },
+    "changelogTitle": "What's new",
+    "@changelogTitle": {
+        "description": "Title of the in-app changelog dialog shown after an update"
+    },
+    "changelogDismiss": "OK",
+    "@changelogDismiss": {
+        "description": "Button that dismisses the in-app changelog dialog"
     }
 }
