@@ -186,6 +186,56 @@ void main() {
   });
 
   group('sheet width', () {
+    testWidgets('600 px screens shrink the sheet to keep a 24 px margin', (
+      tester,
+    ) async {
+      await _openSheet(tester, size: const Size(600, 800));
+
+      // The design cap is 560, but at 600 the sheet would sit 20 px from each
+      // edge. It is pulled in to 600 - 2 * 24 = 552 instead.
+      final Rect sheet = tester.getRect(find.byType(SheetContainer));
+      expect(sheet.width, closeTo(552, 1));
+      expect(sheet.left, closeTo(kSheetHorizontalMargin, 1));
+      expect(sheet.right, closeTo(600 - kSheetHorizontalMargin, 1));
+      expect(
+        sheet.center.dx,
+        closeTo(600 / 2, 1),
+        reason: 'the inset sheet must stay horizontally centered',
+      );
+      expect(sheet.bottom, closeTo(800, 0.5));
+
+      // No overflow on the narrowest wide layout.
+      expect(tester.takeException(), isNull);
+
+      // The margin only applies to the sheet surface: the scrim still spans
+      // the whole screen. (The opaque home route adds its own transparent
+      // ModalBarrier in the overlay, hence the parent lookup.)
+      final Finder scrim = find.descendant(
+        of: find.byType(AnimatedModalBarrier),
+        matching: find.byType(ModalBarrier),
+      );
+      expect(scrim, findsOneWidget);
+      final Rect barrier = tester.getRect(scrim);
+      expect(barrier.left, closeTo(0, 0.5));
+      expect(barrier.top, closeTo(0, 0.5));
+      expect(barrier.width, closeTo(600, 0.5));
+      expect(barrier.height, closeTo(800, 0.5));
+    });
+
+    testWidgets('just below the breakpoint the sheet is still full width', (
+      tester,
+    ) async {
+      await _openSheet(tester, size: const Size(580, 800));
+
+      // 580 < 600 is the phone layout: edge to edge, no margin.
+      final Rect sheet = tester.getRect(find.byType(SheetContainer));
+      expect(sheet.width, closeTo(580, 1));
+      expect(sheet.left, closeTo(0, 1));
+      expect(sheet.right, closeTo(580, 1));
+      expect(sheet.center.dx, closeTo(580 / 2, 1));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('wide screens cap the sheet at kSheetMaxWidth and center it', (
       tester,
     ) async {
@@ -201,6 +251,11 @@ void main() {
       expect(sheet.bottom, closeTo(768, 0.5));
       expect(sheet.left, greaterThan(0));
       expect(sheet.right, lessThan(1024));
+
+      // At 1024 the cap (560) already leaves far more than the minimum margin.
+      expect(sheet.left, greaterThanOrEqualTo(kSheetHorizontalMargin));
+      expect(sheet.right, lessThanOrEqualTo(1024 - kSheetHorizontalMargin));
+      expect(tester.takeException(), isNull);
 
       // The cap only applies to the sheet surface: the scrim comes from the
       // route and still covers the whole screen. (The opaque home route adds
@@ -233,6 +288,16 @@ void main() {
 
       // The gesture lives on the whole capped surface, so the handle at the
       // top center still drives the route animation.
+      await tester.drag(find.byType(SheetDragHandle), const Offset(0, 400));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SheetContainer), findsNothing);
+    });
+
+    testWidgets('dragging the inset sheet still dismisses it', (tester) async {
+      await _openSheet(tester, size: const Size(600, 800));
+      expect(find.byType(SheetContainer), findsOneWidget);
+
       await tester.drag(find.byType(SheetDragHandle), const Offset(0, 400));
       await tester.pumpAndSettle();
 

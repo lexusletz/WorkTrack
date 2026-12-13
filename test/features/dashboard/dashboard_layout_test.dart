@@ -161,6 +161,43 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('600 px wide keeps a 24 px margin around the editor sheet', (
+      tester,
+    ) async {
+      await _pumpDashboard(tester, size: const Size(600, 800));
+      expect(find.byType(DayEditorPanel), findsNothing);
+
+      await tester.tap(find.byType(DayCell).first);
+      await tester.pumpAndSettle();
+
+      final Rect sheet = tester.getRect(find.byType(SheetContainer));
+      // 600 - 2 * kSheetHorizontalMargin = 552; the design cap (560) would
+      // leave only 20 px per side.
+      expect(sheet.width, closeTo(552, 1));
+      expect(sheet.left, closeTo(kSheetHorizontalMargin, 1));
+      expect(sheet.right, closeTo(600 - kSheetHorizontalMargin, 1));
+      expect(
+        sheet.center.dx,
+        closeTo(600 / 2, 1),
+        reason: 'the inset sheet must stay horizontally centered',
+      );
+      expect(sheet.bottom, closeTo(800, 0.5));
+      expect(tester.takeException(), isNull);
+
+      // The inset only affects the sheet surface; the scrim still spans the
+      // whole screen.
+      final Finder scrim = find.descendant(
+        of: find.byType(AnimatedModalBarrier),
+        matching: find.byType(ModalBarrier),
+      );
+      expect(scrim, findsOneWidget);
+      final Rect barrier = tester.getRect(scrim);
+      expect(barrier.left, closeTo(0, 0.5));
+      expect(barrier.top, closeTo(0, 0.5));
+      expect(barrier.width, closeTo(600, 0.5));
+      expect(barrier.height, closeTo(800, 0.5));
+    });
+
     testWidgets('fits 600x800 at text scale 1.3', (tester) async {
       await _pumpDashboard(
         tester,

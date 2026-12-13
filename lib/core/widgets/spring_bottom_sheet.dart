@@ -13,6 +13,32 @@ import '../theme/app_colors.dart';
 /// narrower screens the sheet keeps the full screen width.
 const double kSheetMaxWidth = 560;
 
+/// Minimum margin kept between a wide sheet and the screen edges.
+///
+/// The cap alone is not enough: for screens between [kSheetMaxWidth] and
+/// `kSheetMaxWidth + 2 * kSheetHorizontalMargin` the sheet would still touch
+/// the edges (e.g. 600 px wide -> a 560 px sheet with 20 px each side, and
+/// exactly 560 px -> zero margin). Wide sheets therefore shrink to leave this
+/// margin on both sides, so the sheet always reads as a floating surface.
+const double kSheetHorizontalMargin = 24.0;
+
+/// Width below which the sheet stretches edge to edge (phone layout).
+///
+/// At and above this width the sheet becomes a centered surface with
+/// [kSheetHorizontalMargin] on each side instead.
+const double _kWideSheetBreakpoint = 600;
+
+/// Width of the sheet surface for a screen [screenWidth] wide.
+double _sheetWidth(double screenWidth) {
+  if (screenWidth < _kWideSheetBreakpoint) return screenWidth;
+
+  // Leave the margin on both sides, but never grow past the design cap.
+  return math.min(
+    kSheetMaxWidth,
+    screenWidth - 2 * kSheetHorizontalMargin,
+  );
+}
+
 /// Shows a modal sheet anchored to the bottom edge of the screen.
 ///
 /// A spring-driven replacement for showModalBottomSheet. The sheet enters
@@ -217,13 +243,12 @@ class SpringSheetRoute<T> extends PopupRoute<T> {
                 _endDrag(0);
               },
               child: SizedBox(
-                // Wide screens cap the sheet at [kSheetMaxWidth] and center it
-                // through the enclosing Align; the scrim still comes from the
-                // route and covers the whole screen.
-                width: math.min(
-                  MediaQuery.sizeOf(context).width,
-                  kSheetMaxWidth,
-                ),
+                // Wide screens cap the sheet at [kSheetMaxWidth] and keep
+                // [kSheetHorizontalMargin] on each side; the enclosing Align
+                // centers it. Narrow screens keep the full width. Either way
+                // the scrim still comes from the route and covers the whole
+                // screen.
+                width: _sheetWidth(MediaQuery.sizeOf(context).width),
                 child: SheetContainer(
                   child: builder(context),
                 ),
