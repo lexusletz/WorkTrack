@@ -113,7 +113,7 @@ class WorkTrackApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = AppTheme.build(ref);
+    final theme = AppTheme.build();
 
     return MaterialApp(
       scaffoldMessengerKey: scaffoldMessengerKey,

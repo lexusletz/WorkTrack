@@ -24,12 +24,4 @@ class Forecast {
 
   /// The total estimated earnings for the month if all work is completed.
   final double target;
-
-  static const zero = Forecast(
-    accumulated: 0,
-    remaining: 0,
-    remainingDays: 0,
-    estimate: 0,
-    target: 0,
-  );
 }

@@ -98,18 +98,6 @@ abstract class AppLocalizations {
     Locale('es'),
   ];
 
-  /// Title of the dashboard screen
-  ///
-  /// In en, this message translates to:
-  /// **'Welcome to WorkTrack'**
-  String get dashboardTitle;
-
-  /// Label for the accumulated hours
-  ///
-  /// In en, this message translates to:
-  /// **'Accumulated'**
-  String get accumulatedLabel;
-
   /// Label for the remaining hours
   ///
   /// In en, this message translates to:
@@ -121,18 +109,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Estimated'**
   String get estimatedLabel;
-
-  /// Label for the target hours
-  ///
-  /// In en, this message translates to:
-  /// **'Target'**
-  String get targetLabel;
-
-  /// Label for the today button
-  ///
-  /// In en, this message translates to:
-  /// **'Today'**
-  String get todayLabel;
 
   /// Label for the select a day
   ///
@@ -182,119 +158,11 @@ abstract class AppLocalizations {
   /// **'Sun'**
   String get sunShort;
 
-  /// Number of hours worked on the selected day
-  ///
-  /// In en, this message translates to:
-  /// **'Hours Worked'**
-  String get hoursWorkedLabel;
-
-  /// The abbreviation for hours
-  ///
-  /// In en, this message translates to:
-  /// **'h'**
-  String get hoursAbbreviation;
-
-  /// Hint text for hours
-  ///
-  /// In en, this message translates to:
-  /// **'0 = missed / holiday'**
-  String get hoursHintText;
-
-  /// Validation message for hours
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a value between 0 and 24'**
-  String get hoursValidationMessage;
-
-  /// Label for extra day
-  ///
-  /// In en, this message translates to:
-  /// **'Extra Day'**
-  String get extraDayLabel;
-
-  /// Hint text for extra day
-  ///
-  /// In en, this message translates to:
-  /// **'Weekend or overtime'**
-  String get extraDayHint;
-
-  /// Label for notes
-  ///
-  /// In en, this message translates to:
-  /// **'Notes'**
-  String get notesLabel;
-
-  /// Save button
-  ///
-  /// In en, this message translates to:
-  /// **'Save'**
-  String get save;
-
-  /// Cancel button
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel'**
-  String get cancel;
-
-  /// Clear button
-  ///
-  /// In en, this message translates to:
-  /// **'Clear'**
-  String get clear;
-
-  /// Title of the settings dialog
-  ///
-  /// In en, this message translates to:
-  /// **'Settings'**
-  String get settingsDialogTitle;
-
-  /// Label for the hourly rate
-  ///
-  /// In en, this message translates to:
-  /// **'Hourly Rate'**
-  String get hourlyRateLabel;
-
   /// Validation message for the hourly rate
   ///
   /// In en, this message translates to:
   /// **'Enter a rate greater than 0'**
   String get hourlyRateValidationMessage;
-
-  /// Label for the working days
-  ///
-  /// In en, this message translates to:
-  /// **'Working Days'**
-  String get workingDaysLabel;
-
-  /// Label for the standard hours per day
-  ///
-  /// In en, this message translates to:
-  /// **'Standard Hours per Day'**
-  String get standardHoursLabel;
-
-  /// Label for the font family
-  ///
-  /// In en, this message translates to:
-  /// **'Font Family'**
-  String get fontFamilyLabel;
-
-  /// Tooltip of the devices button
-  ///
-  /// In en, this message translates to:
-  /// **'Devices'**
-  String get devicesTooltip;
-
-  /// Tooltip of the settings button
-  ///
-  /// In en, this message translates to:
-  /// **'Settings'**
-  String get settingsTooltip;
-
-  /// Snackbar message
-  ///
-  /// In en, this message translates to:
-  /// **'Synchronization not available on this platform'**
-  String get devicesPlatformNotSupported;
 
   /// Title of the update dialog
   ///
@@ -319,60 +187,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'d'**
   String get remainingDaysLabel;
-
-  /// Short label for hours in bottom info
-  ///
-  /// In en, this message translates to:
-  /// **'Hours'**
-  String get hoursShortLabel;
-
-  /// Label for daily log in bottom info
-  ///
-  /// In en, this message translates to:
-  /// **'D-LOG'**
-  String get dailyLogLabel;
-
-  /// Label for rate in bottom info
-  ///
-  /// In en, this message translates to:
-  /// **'Rate'**
-  String get rateLabel;
-
-  /// Abbreviation for per hour
-  ///
-  /// In en, this message translates to:
-  /// **'/h'**
-  String get perHourAbbreviation;
-
-  /// Label for the start shift button
-  ///
-  /// In en, this message translates to:
-  /// **'Start Shift'**
-  String get startShiftLabel;
-
-  /// Label for the installation date
-  ///
-  /// In en, this message translates to:
-  /// **'Installation Date: '**
-  String get installationDateLabel;
-
-  /// Label for the expiration date
-  ///
-  /// In en, this message translates to:
-  /// **'Expiration Date: '**
-  String get expirationDateLabel;
-
-  /// Label for the remaining time countdown
-  ///
-  /// In en, this message translates to:
-  /// **'Remaining Time: '**
-  String get remainingTimeLabel;
-
-  /// Label for the about section in settings
-  ///
-  /// In en, this message translates to:
-  /// **'About'**
-  String get aboutLabel;
 
   /// Title for notification 1 day before sideload expiry
   ///
@@ -691,12 +505,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update now'**
   String get updateNowLabel;
-
-  /// Semantic label of the clear button shown inside AppTextField
-  ///
-  /// In en, this message translates to:
-  /// **'Clear'**
-  String get appTextFieldClear;
 }
 
 class _AppLocalizationsDelegate

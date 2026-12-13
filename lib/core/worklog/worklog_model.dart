@@ -34,13 +34,6 @@ class WorkLog {
 
   String get key => keyFor(date);
 
-  WorkLog copyWith({DateTime? date, double? hoursWorked}) {
-    return WorkLog(
-      date: date ?? this.date,
-      hoursWorked: hoursWorked ?? this.hoursWorked,
-    );
-  }
-
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

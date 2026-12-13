@@ -20,8 +20,6 @@ final installationTimestampProvider = FutureProvider<DateTime?>((ref) async {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(
-        'installation_timestamp', installTime.millisecondsSinceEpoch);
-    await prefs.setInt(
         'expiration_timestamp', expirationTime.millisecondsSinceEpoch);
 
     return installTime;

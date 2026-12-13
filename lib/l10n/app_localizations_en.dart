@@ -9,22 +9,10 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get dashboardTitle => 'Welcome to WorkTrack';
-
-  @override
-  String get accumulatedLabel => 'Accumulated';
-
-  @override
   String get remainingLabel => 'Remaining';
 
   @override
   String get estimatedLabel => 'Estimated';
-
-  @override
-  String get targetLabel => 'Target';
-
-  @override
-  String get todayLabel => 'Today';
 
   @override
   String get selectADayLabel => 'Select a day to log hours';
@@ -51,62 +39,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sunShort => 'Sun';
 
   @override
-  String get hoursWorkedLabel => 'Hours Worked';
-
-  @override
-  String get hoursAbbreviation => 'h';
-
-  @override
-  String get hoursHintText => '0 = missed / holiday';
-
-  @override
-  String get hoursValidationMessage => 'Enter a value between 0 and 24';
-
-  @override
-  String get extraDayLabel => 'Extra Day';
-
-  @override
-  String get extraDayHint => 'Weekend or overtime';
-
-  @override
-  String get notesLabel => 'Notes';
-
-  @override
-  String get save => 'Save';
-
-  @override
-  String get cancel => 'Cancel';
-
-  @override
-  String get clear => 'Clear';
-
-  @override
-  String get settingsDialogTitle => 'Settings';
-
-  @override
-  String get hourlyRateLabel => 'Hourly Rate';
-
-  @override
   String get hourlyRateValidationMessage => 'Enter a rate greater than 0';
-
-  @override
-  String get workingDaysLabel => 'Working Days';
-
-  @override
-  String get standardHoursLabel => 'Standard Hours per Day';
-
-  @override
-  String get fontFamilyLabel => 'Font Family';
-
-  @override
-  String get devicesTooltip => 'Devices';
-
-  @override
-  String get settingsTooltip => 'Settings';
-
-  @override
-  String get devicesPlatformNotSupported =>
-      'Synchronization not available on this platform';
 
   @override
   String updateDialogTitle(String version) {
@@ -121,33 +54,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remainingDaysLabel => 'd';
-
-  @override
-  String get hoursShortLabel => 'Hours';
-
-  @override
-  String get dailyLogLabel => 'D-LOG';
-
-  @override
-  String get rateLabel => 'Rate';
-
-  @override
-  String get perHourAbbreviation => '/h';
-
-  @override
-  String get startShiftLabel => 'Start Shift';
-
-  @override
-  String get installationDateLabel => 'Installation Date: ';
-
-  @override
-  String get expirationDateLabel => 'Expiration Date: ';
-
-  @override
-  String get remainingTimeLabel => 'Remaining Time: ';
-
-  @override
-  String get aboutLabel => 'About';
 
   @override
   String get sideloadExpiringSoonTitle => 'Sideload Expiring Soon';
@@ -328,7 +234,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateNowLabel => 'Update now';
-
-  @override
-  String get appTextFieldClear => 'Clear';
 }

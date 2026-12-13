@@ -16,19 +16,6 @@ class Updater {
 
   bool get hasNewVersion => isNewerVersionAvailable && downloadUrl != null;
 
-  Updater copyWith({
-    bool? isNewerVersionAvailable,
-    String? currentVersion,
-    String? newVersion,
-    String? downloadUrl,
-  }) => Updater(
-    isNewerVersionAvailable:
-        isNewerVersionAvailable ?? this.isNewerVersionAvailable,
-    currentVersion: currentVersion ?? this.currentVersion,
-    newVersion: newVersion ?? this.newVersion,
-    downloadUrl: downloadUrl ?? this.downloadUrl,
-  );
-
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

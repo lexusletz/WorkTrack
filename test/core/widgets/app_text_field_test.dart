@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:worktrack/core/theme/app_colors.dart';
 import 'package:worktrack/core/theme/app_theme.dart';
 import 'package:worktrack/core/widgets/app_text_field.dart';
-import 'package:worktrack/l10n/app_localizations.dart';
 
 /// The real app palette, so the assertions track AppTheme, not a copy of it.
 final ColorScheme _cs = AppTheme.colorScheme;
@@ -23,22 +22,10 @@ Future<void> _pump(
   String? hint,
   String? helperText,
   String? errorText,
-  AppTextFieldTone tone = AppTextFieldTone.accessible,
-  bool clearable = false,
-  VoidCallback? onClear,
-  ValueChanged<String>? onChanged,
-  bool enabled = true,
-  Locale locale = const Locale('en'),
 }) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: ThemeData(colorScheme: _cs, useMaterial3: true),
-      locale: locale,
-      localizationsDelegates: <LocalizationsDelegate<dynamic>>[
-        AppLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: Padding(
           padding: const EdgeInsets.all(20),
@@ -53,11 +40,6 @@ Future<void> _pump(
             hint: hint,
             helperText: helperText,
             errorText: errorText,
-            tone: tone,
-            clearable: clearable,
-            onClear: onClear,
-            onChanged: onChanged,
-            enabled: enabled,
           ),
         ),
       ),
@@ -73,8 +55,6 @@ BoxDecoration _decoration(WidgetTester tester) {
 BorderSide _border(WidgetTester tester) {
   return (_decoration(tester).border! as Border).top;
 }
-
-Finder _clearButton() => find.byIcon(Icons.close_rounded);
 
 /// The [Semantics] widget that wraps the helper/error text, if any.
 Finder _liveRegionAround(Finder text) => find.ancestor(
@@ -109,31 +89,27 @@ void main() {
       expect(_border(tester).width, 2);
     });
 
-    testWidgets(
-      'filled: text keeps the resting border, white value and clear button',
-      (tester) async {
-        final TextEditingController controller = TextEditingController(
-          text: '12',
-        );
-        addTearDown(controller.dispose);
-        await _pump(tester, controller: controller, clearable: true);
+    testWidgets('filled: text keeps the resting border and white value', (
+      tester,
+    ) async {
+      final TextEditingController controller = TextEditingController(
+        text: '12',
+      );
+      addTearDown(controller.dispose);
+      await _pump(tester, controller: controller);
 
-        // Border and fill are the resting ones, not the focused/error ones.
-        expect(_border(tester).color, _cs.outline);
-        expect(_border(tester).width, 1);
-        expect(_decoration(tester).color, _cs.surfaceContainerHighest);
+      // Border and fill are the resting ones, not the focused/error ones.
+      expect(_border(tester).color, _cs.outline);
+      expect(_border(tester).width, 1);
+      expect(_decoration(tester).color, _cs.surfaceContainerHighest);
 
-        // The typed value is drawn in the fixed white, distinct from hints.
-        expect(find.text('12'), findsOneWidget);
-        final EditableText editable = tester.widget<EditableText>(
-          find.byType(EditableText),
-        );
-        expect(editable.style.color, _kValueWhite);
-
-        // Clear button is offered because the field is filled and clearable.
-        expect(_clearButton(), findsOneWidget);
-      },
-    );
+      // The typed value is drawn in the fixed white, distinct from hints.
+      expect(find.text('12'), findsOneWidget);
+      final EditableText editable = tester.widget<EditableText>(
+        find.byType(EditableText),
+      );
+      expect(editable.style.color, _kValueWhite);
+    });
 
     testWidgets('error: error border and error text', (tester) async {
       await _pump(tester, errorText: 'Required');
@@ -141,15 +117,6 @@ void main() {
       expect(_border(tester).color, _cs.error);
       expect(_border(tester).width, 1);
       expect(find.text('Required'), findsOneWidget);
-    });
-
-    testWidgets('disabled: lowest surface fill and outline border', (
-      tester,
-    ) async {
-      await _pump(tester, enabled: false);
-
-      expect(_border(tester).color, _cs.outline);
-      expect(_decoration(tester).color, _cs.surfaceContainerLowest);
     });
   });
 
@@ -168,32 +135,6 @@ void main() {
       expect(_border(tester).width, 1);
     });
 
-    testWidgets(
-      'disabled + error: outline border and disabled helper color, not error',
-      (tester) async {
-        await _pump(tester, enabled: false, errorText: 'Required');
-
-        expect(_border(tester).color, _cs.outline);
-        expect(_border(tester).width, 1);
-
-        final Text message = tester.widget<Text>(find.text('Required'));
-        expect(message.style?.color, _cs.onSurfaceVariant);
-        expect(message.style?.color, isNot(_cs.error));
-
-        // A disabled field is not announced as invalid nor as a live error.
-        expect(
-          find.byWidgetPredicate(
-            (Widget w) =>
-                w is Semantics &&
-                w.properties.validationResult ==
-                    SemanticsValidationResult.invalid,
-          ),
-          findsNothing,
-        );
-        expect(_liveRegionAround(find.text('Required')), findsNothing);
-      },
-    );
-
     testWidgets('focused without error: primary border 2px', (tester) async {
       final FocusNode focusNode = FocusNode();
       addTearDown(focusNode.dispose);
@@ -204,88 +145,6 @@ void main() {
 
       expect(_border(tester).color, _cs.primary);
       expect(_border(tester).width, 2);
-    });
-  });
-
-  group('clear button', () {
-    testWidgets('only visible with text and clearable', (tester) async {
-      final TextEditingController controller = TextEditingController();
-      addTearDown(controller.dispose);
-      await _pump(tester, controller: controller, clearable: true);
-      expect(_clearButton(), findsNothing);
-
-      controller.text = 'abc';
-      await tester.pump();
-      expect(_clearButton(), findsOneWidget);
-    });
-
-    testWidgets('not shown when not clearable even with text', (tester) async {
-      final TextEditingController controller = TextEditingController(
-        text: 'abc',
-      );
-      addTearDown(controller.dispose);
-      await _pump(tester, controller: controller);
-
-      expect(_clearButton(), findsNothing);
-    });
-
-    testWidgets('icon uses the theme onPrimary color', (tester) async {
-      final TextEditingController controller = TextEditingController(
-        text: 'abc',
-      );
-      addTearDown(controller.dispose);
-      await _pump(tester, controller: controller, clearable: true);
-
-      final Icon icon = tester.widget<Icon>(_clearButton());
-      expect(icon.color, _cs.onPrimary);
-      expect(_cs.onPrimary, const Color(0xFF0E1411));
-    });
-
-    testWidgets('tap clears, calls onChanged and onClear once, keeps focus', (
-      tester,
-    ) async {
-      final TextEditingController controller = TextEditingController(
-        text: 'abc',
-      );
-      final FocusNode focusNode = FocusNode();
-      addTearDown(controller.dispose);
-      addTearDown(focusNode.dispose);
-
-      final List<String> changes = <String>[];
-      int clears = 0;
-      await _pump(
-        tester,
-        controller: controller,
-        focusNode: focusNode,
-        clearable: true,
-        onChanged: changes.add,
-        onClear: () => clears++,
-      );
-
-      await tester.tap(_clearButton());
-      await tester.pump();
-
-      expect(controller.text, isEmpty);
-      expect(changes, <String>['']);
-      expect(clears, 1);
-      expect(focusNode.hasFocus, isTrue);
-    });
-
-    testWidgets('clear button label is localized (es)', (tester) async {
-      final TextEditingController controller = TextEditingController(
-        text: 'abc',
-      );
-      addTearDown(controller.dispose);
-      final SemanticsHandle handle = tester.ensureSemantics();
-      await _pump(
-        tester,
-        controller: controller,
-        clearable: true,
-        locale: const Locale('es'),
-      );
-
-      expect(find.bySemanticsLabel('Borrar'), findsOneWidget);
-      handle.dispose();
     });
   });
 
@@ -394,21 +253,6 @@ void main() {
     });
   });
 
-  group('enabled: false', () {
-    testWidgets('TextField is disabled and ignores input', (tester) async {
-      final TextEditingController controller = TextEditingController();
-      addTearDown(controller.dispose);
-      await _pump(tester, controller: controller, enabled: false);
-
-      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
-
-      await tester.enterText(find.byType(TextField), 'typed');
-      await tester.pump();
-
-      expect(controller.text, isEmpty);
-    });
-  });
-
   testWidgets('errorText is drawn with the error color', (tester) async {
     await _pump(tester, errorText: 'Invalid value');
 
@@ -430,22 +274,11 @@ void main() {
     expect(helperTop - boxBottom, 4);
   });
 
-  group('placeholder color', () {
-    testWidgets('accessible tone uses the accessible text color', (
-      tester,
-    ) async {
-      await _pump(tester, hint: 'Hint');
+  testWidgets('hint uses the accessible text color', (tester) async {
+    await _pump(tester, hint: 'Hint');
 
-      final Text hint = tester.widget<Text>(find.text('Hint'));
-      expect(hint.style?.color, kAppTextAccessible);
-    });
-
-    testWidgets('original tone uses onSurfaceVariant', (tester) async {
-      await _pump(tester, hint: 'Hint', tone: AppTextFieldTone.original);
-
-      final Text hint = tester.widget<Text>(find.text('Hint'));
-      expect(hint.style?.color, _cs.onSurfaceVariant);
-    });
+    final Text hint = tester.widget<Text>(find.text('Hint'));
+    expect(hint.style?.color, kAppTextAccessible);
   });
 
   group('visible label', () {
@@ -511,12 +344,6 @@ void main() {
 
       expect(affixStyle(tester, '€ ')?.color, _kValueWhite);
       expect(affixStyle(tester, '%')?.color, _kValueWhite);
-    });
-
-    testWidgets('disabled field: prefix uses onSurfaceVariant', (tester) async {
-      await _pump(tester, prefixText: '€ ', enabled: false);
-
-      expect(affixStyle(tester, '€ ')?.color, _cs.onSurfaceVariant);
     });
   });
 

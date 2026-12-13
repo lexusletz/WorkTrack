@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
@@ -22,7 +21,7 @@ class AppTheme {
   /// Palette used by the app; exposed so tests can assert against it.
   static ColorScheme get colorScheme => _appColorScheme;
 
-  static ThemeData build(WidgetRef ref) {
+  static ThemeData build() {
     return ThemeData(
       colorScheme: _appColorScheme,
       useMaterial3: true,

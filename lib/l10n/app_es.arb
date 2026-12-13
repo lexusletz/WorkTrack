@@ -1,11 +1,7 @@
 {
     "@@locale": "es",
-    "dashboardTitle": "Bienvenido a WorkTrack",
-    "accumulatedLabel": "Acumulado",
     "remainingLabel": "Restante",
     "estimatedLabel": "Estimado",
-    "targetLabel": "Objetivo",
-    "todayLabel": "Hoy",
     "selectADayLabel": "Seleccionar un día para registrar horas",
     "monShort": "Lun",
     "tueShort": "Mar",
@@ -14,25 +10,7 @@
     "friShort": "Vie",
     "satShort": "Sáb",
     "sunShort": "Dom",
-    "hoursWorkedLabel": "Horas Trabajadas",
-    "hoursAbbreviation": "h",
-    "hoursHintText": "0 = Faltado / Vacaciones",
-    "hoursValidationMessage": "Ingresa un valor entre 0 y 24",
-    "extraDayLabel": "Día extra",
-    "extraDayHint": "Fin de semana o tiempo extra",
-    "notesLabel": "Notas",
-    "save": "Guardar",
-    "clear": "Limpiar",
-    "cancel": "Cancelar",
-    "settingsDialogTitle": "Configuración",
-    "hourlyRateLabel": "Precio por hora",
     "hourlyRateValidationMessage": "Ingresa un precio mayor a 0",
-    "workingDaysLabel": "Días a trabajar",
-    "standardHoursLabel": "Número de horas por día",
-    "fontFamilyLabel": "Tipo de letra",
-    "devicesTooltip": "Dispositivos",
-    "settingsTooltip": "Ajustes",
-    "devicesPlatformNotSupported": "Sincronización no disponible para esta plataforma",
     "updateDialogTitle": "Actualización disponible - {version}",
     "@updateDialogTitle": {
         "description": "Title of the update dialog",
@@ -45,27 +23,6 @@
     "goalLabel": "OBJETIVO",
     "projectionLabel": "proyección",
     "remainingDaysLabel": "d",
-    "hoursShortLabel": "Horas",
-    "dailyLogLabel": "D-LOG",
-    "rateLabel": "Tarifa",
-    "perHourAbbreviation": "/h",
-    "startShiftLabel": "Iniciar Turno",
-    "installationDateLabel": "Fecha de instalación: ",
-    "@installationDateLabel": {
-        "description": "Etiqueta para la fecha de instalación"
-    },
-    "expirationDateLabel": "Fecha de expiración: ",
-    "@expirationDateLabel": {
-        "description": "Etiqueta para la fecha de expiración"
-    },
-    "remainingTimeLabel": "Tiempo restante: ",
-    "@remainingTimeLabel": {
-        "description": "Etiqueta para la cuenta regresiva de tiempo restante"
-    },
-    "aboutLabel": "Acerca de",
-    "@aboutLabel": {
-        "description": "Etiqueta para la sección acerca de en ajustes"
-    },
     "sideloadExpiringSoonTitle": "Sideload por expirar",
     "@sideloadExpiringSoonTitle": {
         "description": "Título para la notificación 1 día antes de que expire el sideload"
@@ -166,6 +123,5 @@
     "versionLabel": "VERSIÓN V{version}",
     "updateDialogBody": "La versión {version} está disponible. ¿Deseas actualizar ahora?",
     "updateLaterLabel": "Más tarde",
-    "updateNowLabel": "Actualizar ahora",
-    "appTextFieldClear": "Borrar"
+    "updateNowLabel": "Actualizar ahora"
 }

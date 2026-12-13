@@ -27,19 +27,6 @@ class NotificationRepository {
     _initialized = true;
   }
 
-  static Future<void> requestNotificationPermission() async {
-    PermissionStatus status = await Permission.notification.status;
-
-    if (!status.isGranted) {
-      status = await Permission.notification.request();
-      if (status.isGranted) {
-        debugPrint("Notification permission granted");
-      } else {
-        debugPrint("Notification permission denied");
-      }
-    }
-  }
-
   static Future<void> scheduleReinstallReminder({
     required DateTime expirationDate,
     required AppLocalizations l10n,

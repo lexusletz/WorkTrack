@@ -16,8 +16,6 @@ class AccumulatedSection extends ConsumerStatefulWidget {
 }
 
 class _AccumulatedSectionState extends ConsumerState<AccumulatedSection> {
-  bool isLoading = false;
-
   @override
   Widget build(BuildContext context) {
     final forecastAsync = ref.watch(forecastProvider);

@@ -2,25 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
-import '../../l10n/app_localizations.dart';
 import '../theme/app_colors.dart';
 
 /// Color of the typed value. Fixed by product decision (white), not taken
-/// from the theme, so it stays the same in every tone and state (except
-/// Disabled, which uses `onSurfaceVariant`).
+/// from the theme, so it stays the same in every state.
 const Color _kValueWhite = kAppTextWhite;
 
 const double _kFieldHeight = 48;
 const double _kFieldRadius = 24;
 const double _kFieldHorizontalPadding = 20;
-const double _kClearHitArea = 44;
-const double _kClearVisualSize = 20;
-const double _kClearIconSize = 14;
-
-/// Right padding while the clear button is shown. Replaces the normal 20 px
-/// so the clear button sits close to the pill's right edge. Literal value kept
-/// from the original layout; the spec does not give a derivation for it.
-const double _kClearRightMargin = 2;
 const double _kHelperSpacing = 4;
 
 /// Helper/error line height. Fixed at 16 px so that a field with no helper
@@ -42,9 +32,7 @@ const EdgeInsets _kScrollPadding = EdgeInsets.fromLTRB(
   _kScrollBottom,
 );
 
-enum AppTextFieldTone { accessible, original }
-
-enum _FieldVisualState { disabled, error, focused, filled, defaults }
+enum _FieldVisualState { error, focused, filled, defaults }
 
 /// Pill-shaped text field from the WorkTrack design system (Figma
 /// `Components / Inputs`, node 3:54).
@@ -63,16 +51,10 @@ class AppTextField extends StatefulWidget {
     this.hint,
     this.helperText,
     this.errorText,
-    this.tone = AppTextFieldTone.accessible,
-    this.clearable = false,
-    this.onClear,
     this.onChanged,
-    this.onSubmitted,
     this.keyboardType,
     this.inputFormatters,
     this.textInputAction,
-    this.enabled = true,
-    this.autofocus = false,
   });
 
   final TextEditingController? controller;
@@ -91,18 +73,10 @@ class AppTextField extends StatefulWidget {
   final String? hint;
   final String? helperText;
   final String? errorText;
-  final AppTextFieldTone tone;
-
-  /// Shows a clear button while the field is enabled and not empty.
-  final bool clearable;
-  final VoidCallback? onClear;
   final ValueChanged<String>? onChanged;
-  final ValueChanged<String>? onSubmitted;
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
   final TextInputAction? textInputAction;
-  final bool enabled;
-  final bool autofocus;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -155,7 +129,7 @@ class _AppTextFieldState extends State<AppTextField> {
   }
 
   /// Subscribes to the controller and focus node in use, so the visual state
-  /// (focus, filled, clear button) follows them.
+  /// (focus, filled) follows them.
   void _listen() {
     _listenedController = _controller..addListener(_onChanged);
     _listenedFocusNode = _focusNode..addListener(_onChanged);
@@ -172,26 +146,14 @@ class _AppTextFieldState extends State<AppTextField> {
     if (mounted) setState(() {});
   }
 
-  void _clear() {
-    final TextEditingController controller = _controller;
-    controller.clear();
-    widget.onChanged?.call('');
-    widget.onClear?.call();
-    _focusNode.requestFocus();
-  }
-
   @override
   Widget build(BuildContext context) {
     final ColorScheme cs = Theme.of(context).colorScheme;
     final TextTheme tt = Theme.of(context).textTheme;
-    final AppLocalizations l10n = AppLocalizations.of(context)!;
 
-    // Precedence: disabled > error > focused > filled > default. A disabled
-    // field never shows an error, even if errorText is set.
+    // Precedence: error > focused > filled > default.
     final bool hasError = widget.errorText != null;
-    final _FieldVisualState state = !widget.enabled
-        ? _FieldVisualState.disabled
-        : hasError
+    final _FieldVisualState state = hasError
         ? _FieldVisualState.error
         : _focusNode.hasFocus
         ? _FieldVisualState.focused
@@ -200,32 +162,22 @@ class _AppTextFieldState extends State<AppTextField> {
         : _FieldVisualState.defaults;
 
     final bool isError = state == _FieldVisualState.error;
-    final bool isDisabled = state == _FieldVisualState.disabled;
     final bool isFocused = state == _FieldVisualState.focused;
-    final bool isAccessible = widget.tone == AppTextFieldTone.accessible;
 
-    final Color accent = isAccessible ? kAppTextAccessible : cs.onSurfaceVariant;
-    final Color valueColor = isDisabled ? cs.onSurfaceVariant : _kValueWhite;
+    const Color accent = kAppTextAccessible;
+    const Color valueColor = _kValueWhite;
     // Affixes (prefix/suffix) read as placeholder until the field has text.
-    final Color affixColor = isDisabled
-        ? cs.onSurfaceVariant
-        : _controller.text.isEmpty
+    final Color affixColor = _controller.text.isEmpty
         ? kAppTextAccessible
         : _kValueWhite;
-    final Color fillColor = isDisabled
-        ? cs.surfaceContainerLowest
-        : cs.surfaceContainerHighest;
+    final Color fillColor = cs.surfaceContainerHighest;
 
     final Color borderColor = switch (state) {
-      _FieldVisualState.disabled => cs.outline,
       _FieldVisualState.error => cs.error,
       _FieldVisualState.focused => cs.primary,
       _ => cs.outline,
     };
     final double borderWidth = isFocused ? 2 : 1;
-
-    final bool showClear =
-        widget.clearable && widget.enabled && _controller.text.isNotEmpty;
 
     // Font sizes 16 (value/hint) and 12 (helper) are literal, as in the
     // design, and are not derived from the theme's text styles.
@@ -241,71 +193,48 @@ class _AppTextFieldState extends State<AppTextField> {
 
     final Widget field = Semantics(
       label: widget.label,
-      enabled: widget.enabled,
       validationResult: isError
           ? SemanticsValidationResult.invalid
           : SemanticsValidationResult.none,
       child: Container(
         key: const Key('app_text_field_box'),
         height: _kFieldHeight,
-        padding: EdgeInsets.only(
-          left: _kFieldHorizontalPadding,
-          right: showClear ? _kClearRightMargin : _kFieldHorizontalPadding,
+        padding: const EdgeInsets.symmetric(
+          horizontal: _kFieldHorizontalPadding,
         ),
         decoration: BoxDecoration(
           color: fillColor,
           borderRadius: BorderRadius.circular(_kFieldRadius),
           border: Border.all(color: borderColor, width: borderWidth),
         ),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: TextField(
-                controller: _controller,
-                focusNode: _focusNode,
-                enabled: widget.enabled,
-                autofocus: widget.autofocus,
-                maxLines: 1,
-                textAlignVertical: TextAlignVertical.center,
-                scrollPadding: _kScrollPadding,
-                keyboardType: widget.keyboardType,
-                inputFormatters: widget.inputFormatters,
-                textInputAction: widget.textInputAction,
-                onChanged: widget.onChanged,
-                onSubmitted: widget.onSubmitted,
-                style: valueStyle,
-                cursorColor: cs.primary,
-                decoration: InputDecoration(
-                  border: InputBorder.none,
-                  isCollapsed: true,
-                  hintText: widget.hint,
-                  hintStyle: hintStyle,
-                  prefixText: widget.prefixText,
-                  prefixStyle: affixStyle,
-                  suffixText: widget.suffixText,
-                  suffixStyle: affixStyle,
-                ),
-              ),
-            ),
-            if (showClear)
-              _ClearButton(
-                label: l10n.appTextFieldClear,
-                color: accent,
-                onTap: _clear,
-              ),
-          ],
+        child: TextField(
+          controller: _controller,
+          focusNode: _focusNode,
+          maxLines: 1,
+          textAlignVertical: TextAlignVertical.center,
+          scrollPadding: _kScrollPadding,
+          keyboardType: widget.keyboardType,
+          inputFormatters: widget.inputFormatters,
+          textInputAction: widget.textInputAction,
+          onChanged: widget.onChanged,
+          style: valueStyle,
+          cursorColor: cs.primary,
+          decoration: InputDecoration(
+            border: InputBorder.none,
+            isCollapsed: true,
+            hintText: widget.hint,
+            hintStyle: hintStyle,
+            prefixText: widget.prefixText,
+            prefixStyle: affixStyle,
+            suffixText: widget.suffixText,
+            suffixStyle: affixStyle,
+          ),
         ),
       ),
     );
 
     final String? helper = widget.errorText ?? widget.helperText;
-    final Color helperColor = isError
-        ? cs.error
-        : isDisabled
-        ? cs.onSurfaceVariant
-        : accent;
-    // A disabled field with errorText still shows the message (in the
-    // disabled color), but it is not announced as an error.
+    final Color helperColor = isError ? cs.error : accent;
     final TextStyle helperStyle = (tt.bodySmall ?? const TextStyle()).copyWith(
       fontSize: _kHelperFontSize,
       height: _kHelperLineHeight / _kHelperFontSize,
@@ -365,51 +294,5 @@ class _VisibleLabel extends StatelessWidget {
       ),
     );
     return excludeSemantics ? ExcludeSemantics(child: label) : label;
-  }
-}
-
-class _ClearButton extends StatelessWidget {
-  const _ClearButton({
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
-
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme cs = Theme.of(context).colorScheme;
-
-    return Semantics(
-      // Own node, so the button's label is not merged into the field's.
-      container: true,
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: SizedBox(
-          width: _kClearHitArea,
-          height: _kClearHitArea,
-          child: Center(
-            child: Container(
-              width: _kClearVisualSize,
-              height: _kClearVisualSize,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              alignment: Alignment.center,
-              child: Icon(
-                Icons.close_rounded,
-                size: _kClearIconSize,
-                color: cs.onPrimary,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
