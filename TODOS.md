@@ -4,14 +4,18 @@
 - **Type:** TODO
 - **Description:** Add an animation when the remote-failed status section appears, so it doesn't just pop in.
 
-## `android/app/build.gradle.kts` — `targetSdk`
+## `android/app/build.gradle.kts:29` — `targetSdk`
 - **Type:** TODO
-- **Description:** Subir `targetSdk` a 37 (hoy se queda en `flutter.targetSdkVersion`, 36) y revisar en ese momento el comportamiento en runtime: edge-to-edge obligatorio, cambios en `POST_NOTIFICATIONS` y cualquier ajuste de permisos que introduzca la API 37. `compileSdk = 37` ya está fijado por requisito de los plugins, pero `targetSdk` cambia comportamiento y se aborda aparte.
+- **Description:** Revisar las release notes de la API 37 y decidir si se sincroniza `targetSdk` (hoy se queda en `flutter.targetSdkVersion`, 36). `compileSdk = 37` ya está fijado por requisito de los plugins, pero `targetSdk` cambia comportamiento, así que hay que evaluar el comportamiento en runtime antes de subirlo.
 
 ## `android/app/build.gradle.kts` — firma de release
 - **Type:** TODO
-- **Description:** Firmar el release con un keystore propio en lugar de las debug keys (`signingConfigs.getByName("debug")`). Requiere secretos en CI y decidir la rotación de la firma publicada.
+- **Description:** Firmar el release con un keystore propio en lugar de las debug keys (`signingConfigs.getByName("debug")`). Requiere secretos en CI y decidir la rotación de la firma publicada. El TODO inline que motiva esta entrada está en `android/app/build.gradle.kts:40`.
 
 ## `.github/workflows/ci.yml` — build de APK en PRs
 - **Type:** TODO
 - **Description:** Añadir un job que compile el APK (`flutter build apk --debug`) en pull requests y pushes a `main`. Hoy el APK solo se compila en tags `v*`, por eso el CI no detectó que la construcción de Android estaba rota (#41).
+
+## `pubspec.yaml` — plugins que aplican su propio KGP
+- **Type:** TODO
+- **Description:** `android_package_installer` 0.0.3 y `flutter_file_downloader` 2.1.1 traen su propio Kotlin Gradle Plugin (`org.jetbrains.kotlin:kotlin-gradle-plugin:1.8.22` y `apply plugin: "kotlin-android"` respectivamente) en lugar de usar el del proyecto, así que Flutter avisa en el build de Android de que fallarán en el futuro con el toolchain actual. Ambos están ya en su última versión publicada, así que no hay actualización disponible: hace falta un fork o un reemplazo, o esperar a que los mantenedores los actualicen.
