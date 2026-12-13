@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,23 +7,50 @@ import 'package:timezone/timezone.dart' as tz;
 import '../../l10n/app_localizations.dart';
 
 class NotificationRepository {
+  /// Android notification icon; the mipmap launcher exists on every flavor.
+  static const String androidDefaultIcon = '@mipmap/ic_launcher';
+
+  /// Channel used for both the "expiring soon" and "expired" reminders.
+  static const String reinstallChannelId = 'reinstall_reminder';
+
   static FlutterLocalNotificationsPlugin? _plugin;
   static bool _initialized = false;
 
-  static Future<void> initialize() async {
-    if (_initialized) return;
-
-    _plugin = FlutterLocalNotificationsPlugin();
-
+  /// Builds the per-platform initialization settings.
+  ///
+  /// [InitializationSettings] is platform-gated by the plugin: initializing on
+  /// Android without `android` settings throws
+  /// `ArgumentError: Android settings must be set...`, so every platform we
+  /// ship needs an entry. iOS uses [IOSInitializationSettings] on purpose —
+  /// the plugin maps it differently than [DarwinInitializationSettings] to keep
+  /// the CarPlay permission field.
+  @visibleForTesting
+  static InitializationSettings buildInitializationSettings() {
     const iosSettings = IOSInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,
       requestSoundPermission: false,
     );
+    const macOSSettings = DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
+    );
 
-    const initSettings = InitializationSettings(iOS: iosSettings);
+    return const InitializationSettings(
+      android: AndroidInitializationSettings(androidDefaultIcon),
+      iOS: iosSettings,
+      macOS: macOSSettings,
+    );
+  }
 
-    await _plugin!.initialize(settings: initSettings);
+  static Future<void> initialize() async {
+    if (_initialized) return;
+
+    final plugin = FlutterLocalNotificationsPlugin();
+    await plugin.initialize(settings: buildInitializationSettings());
+
+    _plugin = plugin;
     _initialized = true;
   }
 
@@ -31,13 +58,16 @@ class NotificationRepository {
     required DateTime expirationDate,
     required AppLocalizations l10n,
   }) async {
-    if (_plugin == null) return;
+    final plugin = _plugin;
+    if (!_initialized || plugin == null) return;
 
     final status = await Permission.notification.status;
     if (!status.isGranted) {
       final requested = await Permission.notification.request();
       if (!requested.isGranted) {
-        debugPrint('Notification permission denied; skipping reinstall reminder.');
+        debugPrint(
+          'Notification permission denied; skipping reinstall reminder.',
+        );
         return;
       }
     }
@@ -50,8 +80,8 @@ class NotificationRepository {
       return;
     }
 
-    await _plugin!.cancel(id: 1);
-    await _plugin!.cancel(id: 2);
+    await plugin.cancel(id: 1);
+    await plugin.cancel(id: 2);
 
     final now = DateTime.now();
     final dayBefore = expirationDate.subtract(const Duration(days: 1));
@@ -62,29 +92,46 @@ class NotificationRepository {
       presentSound: true,
     );
 
+    const androidDetails = AndroidNotificationDetails(
+      reinstallChannelId,
+      'Reinstall reminder',
+      channelDescription:
+          'Reminders to reinstall WorkTrack before the sideloaded build expires.',
+      importance: Importance.high,
+      priority: Priority.high,
+    );
+
+    const details = NotificationDetails(
+      android: androidDetails,
+      iOS: iosDetails,
+      macOS: iosDetails,
+    );
+
     if (dayBefore.isAfter(now)) {
-      await _plugin!.zonedSchedule(
+      await plugin.zonedSchedule(
         id: 1,
         title: l10n.sideloadExpiringSoonTitle,
         body: l10n.sideloadExpiringSoonBody,
         scheduledDate: tz.TZDateTime.from(dayBefore, tz.local),
-        notificationDetails: NotificationDetails(iOS: iosDetails),
+        notificationDetails: details,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       );
     }
 
     if (expirationDate.isAfter(now)) {
-      await _plugin!.zonedSchedule(
+      await plugin.zonedSchedule(
         id: 2,
         title: l10n.sideloadExpiredTitle,
         body: l10n.sideloadExpiredBody,
         scheduledDate: tz.TZDateTime.from(expirationDate, tz.local),
-        notificationDetails: NotificationDetails(iOS: iosDetails),
+        notificationDetails: details,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       );
     }
 
     await prefs.setInt(
-        'expiration_timestamp', expirationDate.millisecondsSinceEpoch);
+      'expiration_timestamp',
+      expirationDate.millisecondsSinceEpoch,
+    );
   }
 }
