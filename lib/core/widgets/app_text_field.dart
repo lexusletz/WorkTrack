@@ -205,13 +205,19 @@ class _AppTextFieldState extends State<AppTextField> {
         decoration: BoxDecoration(
           color: fillColor,
           borderRadius: BorderRadius.circular(_kFieldRadius),
+        ),
+        // The border is painted over the field, not with the fill: a
+        // decoration border also insets the child by its width, which made the
+        // field 46 px (44 px when focused) instead of 48 and left the centered
+        // line 1-2 px below the pill's center.
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(_kFieldRadius),
           border: Border.all(color: borderColor, width: borderWidth),
         ),
         child: TextField(
           controller: _controller,
           focusNode: _focusNode,
           maxLines: 1,
-          textAlignVertical: TextAlignVertical.center,
           scrollPadding: _kScrollPadding,
           keyboardType: widget.keyboardType,
           inputFormatters: widget.inputFormatters,
@@ -221,7 +227,24 @@ class _AppTextFieldState extends State<AppTextField> {
           cursorColor: cs.primary,
           decoration: InputDecoration(
             border: InputBorder.none,
-            isCollapsed: true,
+            // Not collapsed and with no padding of its own: the pill already
+            // supplies the 48 px box and the 20 px horizontal padding.
+            //
+            // A collapsed decoration has no vertical padding and no minimum
+            // height, so it lays the single line out in a box exactly as tall
+            // as the line and paints it at that box's top; the pill only
+            // stretches the decoration's render box, so `textAlignVertical`
+            // ends up with no room to align and the text looks glued to the
+            // top (Android report in #46). Keeping the decoration's 48 px
+            // interactive minimum (kMinInteractiveDimension, the same as the
+            // pill) lets it center the shorter line by itself and keeps the
+            // whole pill tappable.
+            //
+            // `textAlignVertical` must stay unset: a borderless decoration
+            // defaults to top, and a centered value would be added on top of
+            // that centering, pushing the line to the bottom.
+            isCollapsed: false,
+            contentPadding: EdgeInsets.zero,
             hintText: widget.hint,
             hintStyle: hintStyle,
             prefixText: widget.prefixText,

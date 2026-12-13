@@ -22,10 +22,15 @@ Future<void> _pump(
   String? hint,
   String? helperText,
   String? errorText,
+  TextTheme? textTheme,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
-      theme: ThemeData(colorScheme: _cs, useMaterial3: true),
+      theme: ThemeData(
+        colorScheme: _cs,
+        useMaterial3: true,
+        textTheme: textTheme,
+      ),
       home: Scaffold(
         body: Padding(
           padding: const EdgeInsets.all(20),
@@ -52,8 +57,15 @@ BoxDecoration _decoration(WidgetTester tester) {
   return container.decoration! as BoxDecoration;
 }
 
+/// The pill's border, painted as a foreground decoration so it does not inset
+/// the field (an inset would off-center the text by the border width).
+BoxDecoration _borderDecoration(WidgetTester tester) {
+  final Container container = tester.widget<Container>(find.byKey(_boxKey));
+  return container.foregroundDecoration! as BoxDecoration;
+}
+
 BorderSide _border(WidgetTester tester) {
-  return (_decoration(tester).border! as Border).top;
+  return (_borderDecoration(tester).border! as Border).top;
 }
 
 /// The [Semantics] widget that wraps the helper/error text, if any.
@@ -63,6 +75,25 @@ Finder _liveRegionAround(Finder text) => find.ancestor(
     (Widget w) => w is Semantics && w.properties.liveRegion == true,
   ),
 );
+
+/// Asserts that [content] is vertically centered inside the field's pill.
+///
+/// Guards the Android regression where the decoration laid the line out at its
+/// own height and painted it against the top of the 48 px box, so the text was
+/// off-center by ~12 px.
+void _expectVerticallyCentered(WidgetTester tester, Finder content) {
+  final Rect box = tester.getRect(find.byKey(_boxKey));
+  final Rect rect = tester.getRect(content);
+  expect(
+    rect.center.dy,
+    closeTo(box.center.dy, 1),
+    reason:
+        'content ${rect.top.toStringAsFixed(1)}..${rect.bottom.toStringAsFixed(1)} '
+        '(center ${rect.center.dy.toStringAsFixed(1)}) is not centered in '
+        '${box.top.toStringAsFixed(1)}..${box.bottom.toStringAsFixed(1)} '
+        '(center ${box.center.dy.toStringAsFixed(1)})',
+  );
+}
 
 void main() {
   group('states', () {
@@ -264,6 +295,110 @@ void main() {
     await _pump(tester);
 
     expect(tester.getSize(find.byKey(_boxKey)).height, 48);
+  });
+
+  group('vertical centering', () {
+    // `flutter test` runs as Android by default, the platform where the text
+    // used to be pinned to the top of the pill. The editable text line box is
+    // measured, not the field: a 48 px box with the line glued to its top also
+    // "measures" 48.
+
+    testWidgets('typed value is centered in the pill', (tester) async {
+      final TextEditingController controller = TextEditingController(
+        text: '1234',
+      );
+      addTearDown(controller.dispose);
+      await _pump(tester, controller: controller);
+
+      _expectVerticallyCentered(tester, find.byType(EditableText));
+    });
+
+    testWidgets('hint is centered in the pill', (tester) async {
+      await _pump(tester, hint: '0.00');
+
+      _expectVerticallyCentered(tester, find.text('0.00'));
+    });
+
+    testWidgets('prefix and suffix are centered with the value', (
+      tester,
+    ) async {
+      final TextEditingController controller = TextEditingController(
+        text: '12',
+      );
+      addTearDown(controller.dispose);
+      await _pump(
+        tester,
+        controller: controller,
+        prefixText: '€ ',
+        suffixText: '%',
+      );
+
+      _expectVerticallyCentered(tester, find.text('€ '));
+      _expectVerticallyCentered(tester, find.text('%'));
+    });
+
+    testWidgets('visibleLabel keeps the value centered in its pill', (
+      tester,
+    ) async {
+      final TextEditingController controller = TextEditingController(
+        text: '12',
+      );
+      addTearDown(controller.dispose);
+      await _pump(
+        tester,
+        controller: controller,
+        visibleLabel: 'Earnings',
+        label: null,
+      );
+
+      expect(tester.getSize(find.byKey(_boxKey)).height, 48);
+      _expectVerticallyCentered(tester, find.byType(EditableText));
+    });
+
+    testWidgets('stays centered with a taller line box', (tester) async {
+      // Centering must follow the line box, not a hardcoded offset for one
+      // font's metrics.
+      final TextEditingController controller = TextEditingController(
+        text: '12',
+      );
+      addTearDown(controller.dispose);
+      await _pump(
+        tester,
+        controller: controller,
+        textTheme: const TextTheme(
+          bodyLarge: TextStyle(fontSize: 16, height: 2),
+        ),
+      );
+
+      _expectVerticallyCentered(tester, find.byType(EditableText));
+    });
+
+    testWidgets('stays centered while focused (2 px border)', (tester) async {
+      final FocusNode focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await _pump(tester, focusNode: focusNode);
+
+      focusNode.requestFocus();
+      await tester.pump();
+
+      _expectVerticallyCentered(tester, find.byType(EditableText));
+    });
+
+    testWidgets('editable area keeps the full pill height (touch target)', (
+      tester,
+    ) async {
+      final FocusNode focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await _pump(tester, focusNode: focusNode);
+
+      final Rect box = tester.getRect(find.byKey(_boxKey));
+      // The text is centered inside the field, not by shrinking the field to
+      // the text line: taps near the pill edges must still focus it.
+      await tester.tapAt(Offset(box.center.dx, box.top + 4));
+      await tester.pump();
+
+      expect(focusNode.hasFocus, isTrue);
+    });
   });
 
   testWidgets('helperText sits 4 px below the field', (tester) async {
