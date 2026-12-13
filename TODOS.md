@@ -56,3 +56,10 @@
 ## Release — updater ante una firma distinta o errores de instalación (#44)
 - **Type:** TODO (**riesgo de release**)
 - **Description:** `UpdaterRepository.downloadNewVersion` descarga el APK y llama a `AndroidPackageInstaller.installApk` sin comprobar la firma del paquete y sin tratar los errores de instalación (p. ej. `INSTALL_FAILED_UPDATE_INCOMPATIBLE` cuando la firma cambió): el fallo solo queda en el log y el usuario no recibe ninguna guía. #44 cubre detectarlo y ofrecer desinstalar/reinstalar. Hasta entonces, el aviso de migración del diálogo es meramente informativo: verificar la firma del APK en cada release y anotar este riesgo en las notas de la versión.
+
+## Ajustes de UI pendientes (issues #45–#49)
+- **#45** — Dashboard usable al escalado máximo (1.3): revisar overflow y recortes en móvil y anchas.
+- **#46** — `AppTextField` no centra el texto verticalmente en Android (caja 48 px).
+- **#47** — En anchas, el editor de día debe abrirse como hoja inferior, no como panel lateral fijo.
+- **#48** — Dashboard ancho 30/70 (cantidades izquierda, calendario a toda altura). **Diseño en Figma primero y validación del usuario antes de implementar.**
+- **#49** — No forzar paisaje en pantallas anchas; permitir cambio según la orientación del dispositivo.
