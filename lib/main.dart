@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -15,6 +17,7 @@ import 'core/preferences/providers/preferences_providers.dart';
 import 'core/theme/app_theme.dart';
 import 'core/updater/updater_providers.dart';
 import 'core/utils/globals.dart';
+import 'core/utils/startup_guard.dart';
 import 'features/dashboard/dashboard_screen.dart';
 import 'features/preferences/widgets/preferences_listener.dart';
 import 'features/updater/updater_host.dart';
@@ -24,43 +27,30 @@ import 'core/worklog/worklog_model.dart';
 import 'core/worklog/worklog_providers.dart';
 import 'l10n/app_localizations.dart';
 
-/// Runs [task] without letting a failure escape.
-///
-/// Startup work that the first frame does not depend on (notifications,
-/// network font preloading, …) must never abort `main()`: an unhandled error
-/// there means the user stares at a blank window. Failures are reported through
-/// [onError] when given, otherwise logged with [debugPrint].
-Future<void> runNonFatal(
-  String label,
-  Future<void> Function() task, {
-  void Function(Object error, StackTrace stackTrace)? onError,
-}) async {
-  try {
-    await task();
-  } catch (error, stackTrace) {
-    if (onError != null) {
-      onError(error, stackTrace);
-      return;
-    }
-    debugPrint('startup: "$label" failed (non-fatal): $error\n$stackTrace');
-  }
-}
-
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   _configureLogging();
 
   // Fatal on purpose: the widget tree cannot be built without these, and a
-  // half-initialized app would fail later with a much worse error.
-  final prefs = await SharedPreferences.getInstance();
-  final worklogBox = await _initHive();
-  final packageInfo = await PackageInfo.fromPlatform();
+  // half-initialized app would fail later with a much worse error. They are
+  // independent, so load them concurrently.
+  final (prefs, worklogBox, packageInfo) = await (
+    SharedPreferences.getInstance(),
+    _initHive(),
+    PackageInfo.fromPlatform(),
+  ).wait;
 
+  // Fonts download on a cold cache and can be slow or unreachable: start them
+  // without awaiting so they never delay the first frame. Text renders with the
+  // fallback family until they land.
+  unawaited(runNonFatal('google_fonts', _preloadGoogleFonts));
+
+  // Timezones initialize in memory and the notification plugin init is a single
+  // platform call: both are cheap enough to await before the first frame.
   await Future.wait([
     runNonFatal('timezones', _initTimeZones),
     runNonFatal('notifications', NotificationRepository.initialize),
-    runNonFatal('google_fonts', _preloadGoogleFonts),
   ]);
 
   final view = WidgetsBinding.instance.platformDispatcher.views.first;
@@ -103,13 +93,14 @@ void _configureLogging() {
 /// Warms the Geologica glyphs used by the theme.
 ///
 /// Downloads on a cold cache, so it is best-effort: offline the call throws and
-/// text renders with the fallback family instead.
+/// text renders with the fallback family instead. The timeout keeps a
+/// non-responding network from leaving the future pending forever.
 Future<void> _preloadGoogleFonts() => GoogleFonts.pendingFonts([
   GoogleFonts.geologica(fontWeight: FontWeight.w400),
   GoogleFonts.geologica(fontWeight: FontWeight.w500),
   GoogleFonts.geologica(fontWeight: FontWeight.w600),
   GoogleFonts.geologica(fontWeight: FontWeight.w700),
-]);
+]).timeout(const Duration(seconds: 5));
 
 Future<void> _initTimeZones() async {
   tzdata.initializeTimeZones();

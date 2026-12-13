@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:worktrack/main.dart' show runNonFatal;
+import 'package:worktrack/core/utils/startup_guard.dart';
 
 /// `main()` must reach `runApp()` even when optional startup work fails (#41:
 /// a failing notification init aborted the first frame and left a blank app).
@@ -65,6 +65,32 @@ void main() {
       expect(output, contains('no channel'));
       // A stack trace is included so the failure stays diagnosable.
       expect(output, contains('#0'));
+    });
+
+    test('does not propagate a throwing onError handler', () async {
+      var handled = false;
+
+      await expectLater(
+        runNonFatal(
+          'handler-boom',
+          () async => throw StateError('task boom'),
+          onError: (error, stackTrace) {
+            handled = true;
+            throw StateError('handler boom');
+          },
+        ),
+        completes,
+      );
+
+      expect(handled, isTrue);
+      // The handler failure is logged instead of escaping, so the app keeps
+      // running even when the reporting path is broken.
+      final output = printed.join('\n');
+      expect(
+        output,
+        contains('startup: "handler-boom" error handler failed (non-fatal)'),
+      );
+      expect(output, contains('handler boom'));
     });
 
     test('does not abort siblings inside Future.wait', () async {
