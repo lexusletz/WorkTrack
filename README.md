@@ -1,7 +1,7 @@
 # Project Specification: Income Tracker & Forecaster
 
 ### Overview
-An application designed for iOS to track daily earnings based on hours worked
+An application designed for Android and iOS to track daily earnings based on hours worked
 and provide a real-time financial forecast for the end of the month. The app
 focuses on local data persistence and dynamic recalculation.
 

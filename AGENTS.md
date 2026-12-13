@@ -9,9 +9,9 @@ WorkTrack is a Flutter (Dart 3.11+, Flutter stable) income/hour tracker. Android
 - `flutter test test/core/forecast/forecast_engine_test.dart` — one file
 - `flutter test <file> --plain-name "substring"` — one test
 - `flutter gen-l10n` — required after editing `lib/l10n/app_*.arb`
-- `flutter analyze` — the only CI gate; run it before finishing
+- `flutter analyze` and `flutter test` are the CI gates; run both before finishing. `flutter analyze` must exit 0.
 
-CI (`/.github/workflows/ci.yml`) runs only `flutter analyze` on PRs/pushes to `main`. It does **not** run tests. Release APK builds and `version.json` updates happen only on `v*` tags.
+CI (`/.github/workflows/ci.yml`) runs `flutter pub get`, `flutter analyze` and `flutter test` on PRs/pushes to `main`. Release APK builds and `version.json` updates happen only on `v*` tags.
 
 `flutter analyze` must exit 0 with no issues. `lib/l10n/app_localizations*.dart` is excluded from analysis via `analysis_options.yaml` and must not be hand-edited (regenerate with `flutter gen-l10n`).
 
@@ -34,9 +34,9 @@ CI (`/.github/workflows/ci.yml`) runs only `flutter analyze` on PRs/pushes to `m
 - Local settings are stored under SharedPreferences key `settings.v1`. Bump the key/version when changing the `Preferences` schema.
 - Worklog keys are `yyyy-MM-dd` from local `DateTime`; never timezone-shift them. `WorkLog` equality includes `DateTime`. The dashboard is backed by Hive `watch()` via `worklogsForMonthProvider`.
 - `ForecastEngine.compute(...)` is a pure static function (no IO). It iterates every day of the month; future days with a logged `0` count as non-working days, so the total is not `target - accumulated` in general.
-- Use `package:material_ui/material_ui.dart` and `package:cupertino_ui/cupertino_ui.dart`, **not** `flutter/material.dart` / `flutter/cupertino.dart`. These are the Flutter 3.50 split widget packages. `flutter/foundation.dart`, `flutter/widgets.dart`, `flutter/services.dart` are still imported directly.
-- `RemotePreferencesDataSource` hardcodes `http://localhost:8080/preferences`; there is no server in this repo, so offline/`remoteFailed` is the normal path.
-- `AppDateUtils.getFormattedDate` hardcodes the `es` locale for the weekday abbreviation, even in English UI. Localize it before reusing it in new localized surfaces.
+- Use `package:material_ui/material_ui.dart` and `package:cupertino_ui/cupertino_ui.dart`, **not** `flutter/material.dart` / `flutter/cupertino.dart`. These are the Flutter 3.50 split widget packages. `flutter/foundation.dart`, `flutter/widgets.dart`, `flutter/services.dart` are still imported directly. `cupertino_ui` is currently only a transitive dependency of `material_ui`; declare it in `pubspec.yaml` before importing it directly.
+- `RemotePreferencesDataSource` takes its URL from `--dart-define=REMOTE_PREFERENCES_URL` (default empty = remote sync disabled); there is no server in this repo, so offline/`remoteFailed` is the normal path.
+- `AppDateUtils.getFormattedDate` accepts an optional `locale` parameter (falls back to `es`); pass the active locale when reusing it in localized surfaces.
 - `UpdaterRepository` reads `version.json` from GitHub `main`. Keep its `version` in sync with `pubspec.yaml` (`1.0.17+18` ↔ `v1.0.17`); Android `versionName`/`versionCode` derive from pubspec.
 - Lint: `prefer_relative_imports` — use relative imports inside `lib/` (tests use `package:worktrack/...`). Analyzer excludes `build/`, `android/`, `ios/`, `macos/`.
 

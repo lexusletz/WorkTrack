@@ -6,4 +6,4 @@
 
 3. Make bottom sheets smooth and draggable — https://flutterpro.design/details/md/smooth-draggable-bottom-sheets
 
-4. Fade scrolling content under the status bar — https://flutterpro.design/details/md/progressive-fade
+4. Fade scrolling content under the status bar — https://flutterpro.design/details/md/progressive-fade (not implemented: the codebase has no fade-mask widget for this yet)

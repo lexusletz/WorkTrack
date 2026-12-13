@@ -15,7 +15,7 @@ Single dark theme (`AppTheme`, `lib/core/theme/app_theme.dart`).
 | onSurface | `#5c6b62` | Secondary text |
 | onSurfaceVariant | `#5c6b62` | Same |
 | primary | `#7bd389` | Accent, CTAs, selection |
-| primaryContainer | `#1f2c26` | Filled button bg |
+| primaryContainer | `#1f2c26` | Same tone as surfaceContainerHighest (not used for buttons) |
 | error | `#ff6b5b` | Errors |
 | tertiary | `#e8b86c` | Warning/secondary accent |
 
@@ -25,9 +25,9 @@ No light theme. Splash/highlight/hover/focus all transparent (`NoSplash`).
 
 ## Typography
 
-- Font family: Google Fonts **Geologica** (`GoogleFonts.geologicaTextTheme()`). Weights 400/500/700 preloaded.
+- Font family: Google Fonts **Geologica** (`GoogleFonts.geologicaTextTheme()`). Weights 400/500/600/700 preloaded.
 - Base `ThemeData.textTheme` from Geologica.
-- Text scale clamped 1.0–1.3 in `MaterialApp.builder` (`TextScaler.linear(1.0).clamp(...)`).
+- Text scale clamped 1.0–1.3 in `MaterialApp.builder` (`MediaQuery.textScalerOf(context).clamp(1.0, 1.3)`).
 
 ## Spacing & layout
 
@@ -44,7 +44,7 @@ Orientation: portrait on phones (shortest side < 600), landscape on tablets.
 ## Components
 
 ### Buttons
-- Material 3. No splash. Filled buttons use `primaryContainer` bg. Text buttons inherit primary.
+- Material 3. No splash. Primary buttons use `primary` (`cs.primary`) bg. Text buttons inherit primary.
 - Tap targets: ensure min 48.
 - Primary action button pattern (e.g. Next/Confirm): `GestureDetector` wrapping a `Container` with `height: 48`, `borderRadius: BorderRadius.circular(12)`, `color: colorScheme.primary`, and a centered `Text` with `fontWeight: FontWeight.bold`. Full-width via parent constraints. See `day_editor_panel.dart` and `explanation_step.dart`.
 - Reusable `AppButton` (`lib/core/widgets/app_button.dart`): `GestureDetector` + `Container`, variants `primary` (primary bg, onPrimary text, height 48, radius 12, shadow (0,4,8,0.3)) and `secondary` (#1f2c26 bg, white 6% border, #9aa59e text). Use instead of ad-hoc button patterns.
