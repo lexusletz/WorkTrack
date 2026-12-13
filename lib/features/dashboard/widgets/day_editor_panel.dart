@@ -3,11 +3,13 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/preferences/providers/preferences_providers.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/custom_snackbar.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../core/utils/currency_symbol_provider.dart';
 import '../../../core/widgets/bottom_padding.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/spring_bottom_sheet.dart';
 import '../../../core/worklog/worklog_model.dart';
 import '../../../core/worklog/worklog_providers.dart';
 import '../../../l10n/app_localizations.dart';
@@ -118,21 +120,11 @@ class _DayEditorPanelState extends ConsumerState<DayEditorPanel> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-          Align(
-            alignment: Alignment.center,
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Color(0xFF0e1411),
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ),
+          const SheetDragHandle(),
           SizedBox(height: 18),
           Text(
             AppDateUtils.getFormattedDate(selectedDay, locale: Localizations.localeOf(context).languageCode),
-            style: TextStyle(fontSize: 16, color: colorScheme.onSurface),
+            style: TextStyle(fontSize: 16, color: kAppTextAccessible),
           ),
           const SizedBox(height: 20),
           HourField(
@@ -149,7 +141,7 @@ class _DayEditorPanelState extends ConsumerState<DayEditorPanel> {
             children: [
               Text(
                 AppLocalizations.of(context)!.equivalentLabel,
-                style: TextStyle(color: const Color(0xFF9aa59e)),
+                style: TextStyle(color: kAppTextAccessible),
               ),
               TextNumberAnimation(
                 duration: Duration(milliseconds: 800),

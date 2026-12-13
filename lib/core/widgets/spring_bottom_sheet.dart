@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/physics.dart';
 
+import '../theme/app_colors.dart';
+
 /// Shows a modal sheet anchored to the bottom edge of the screen.
 ///
 /// A spring-driven replacement for showModalBottomSheet. The sheet enters
@@ -218,8 +220,33 @@ class SpringSheetRoute<T> extends PopupRoute<T> {
   }
 }
 
-/// The surface for sheets shown with [showSpringBottomSheet]: white with
-/// rounded top corners, matching the old bottom sheet theme.
+/// The grabber drawn at the top of a sheet.
+///
+/// It sits on [SheetContainer]'s surface, so the color comes from
+/// [kAppTextAccessible]: 6.57:1 over `surfaceContainerLowest` (#16201B). A
+/// near-black grabber (the previous #0e1411) read at ~1.1:1 and disappeared.
+class SheetDragHandle extends StatelessWidget {
+  const SheetDragHandle({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.center,
+      child: Container(
+        width: 36,
+        height: 4,
+        decoration: BoxDecoration(
+          color: kAppTextAccessible,
+          borderRadius: BorderRadius.circular(4),
+        ),
+      ),
+    );
+  }
+}
+
+/// The surface for sheets shown with [showSpringBottomSheet]: rounded top
+/// corners and the theme's elevated surface color, matching the rest of the
+/// app instead of a fixed white that only worked on a light theme.
 class SheetContainer extends StatelessWidget {
   const SheetContainer({
     super.key,
@@ -230,6 +257,8 @@ class SheetContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme cs = Theme.of(context).colorScheme;
+
     return Material(
       type: .transparency,
       child: ClipRRect(
@@ -237,7 +266,7 @@ class SheetContainer extends StatelessWidget {
           top: Radius.circular(20),
         ),
         child: ColoredBox(
-          color: Colors.white,
+          color: cs.surfaceContainerLowest,
           child: child,
         ),
       ),

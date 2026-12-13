@@ -1,0 +1,150 @@
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:worktrack/core/theme/app_theme.dart';
+import 'package:worktrack/core/widgets/spring_bottom_sheet.dart';
+import 'package:worktrack/features/dashboard/widgets/custom_divider.dart';
+
+/// The real app palette, so the assertions track AppTheme, not a copy of it.
+final ColorScheme _cs = AppTheme.colorScheme;
+
+/// WCAG 2.x relative luminance of an opaque color.
+double _relativeLuminance(Color color) {
+  double channel(double value) => value <= 0.03928
+      ? value / 12.92
+      : math.pow((value + 0.055) / 1.055, 2.4).toDouble();
+
+  return 0.2126 * channel(color.r) +
+      0.7152 * channel(color.g) +
+      0.0722 * channel(color.b);
+}
+
+/// Flattens a translucent [foreground] over an opaque [background], as the
+/// compositor does, so the ratio is computed on the color the eye sees.
+Color _over(Color foreground, Color background) {
+  if (foreground.a >= 1) return foreground;
+
+  final double a = foreground.a;
+  return Color.from(
+    alpha: 1,
+    red: foreground.r * a + background.r * (1 - a),
+    green: foreground.g * a + background.g * (1 - a),
+    blue: foreground.b * a + background.b * (1 - a),
+  );
+}
+
+/// WCAG contrast ratio between two colors, [foreground] over [background].
+double _contrast(Color foreground, Color background) {
+  final Color solid = _over(foreground, background);
+  final double a = _relativeLuminance(solid);
+  final double b = _relativeLuminance(background);
+  final double lighter = math.max(a, b);
+  final double darker = math.min(a, b);
+
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/// The colors a dark elevation scale can legitimately use for a sheet.
+/// The painter picks any of them; the test cares about the family and the
+/// contrast, not one exact hex.
+List<Color> _surfaceFamily(ColorScheme cs) => <Color>[
+  cs.surface,
+  cs.surfaceDim,
+  cs.surfaceBright,
+  cs.surfaceContainerLowest,
+  cs.surfaceContainerLow,
+  cs.surfaceContainer,
+  cs.surfaceContainerHigh,
+  cs.surfaceContainerHighest,
+];
+
+Future<void> _pumpSheet(WidgetTester tester, Widget child) {
+  return tester.pumpWidget(
+    MaterialApp(
+      theme: ThemeData(colorScheme: _cs, useMaterial3: true),
+      home: Scaffold(body: SheetContainer(child: child)),
+    ),
+  );
+}
+
+/// The color the sheet actually paints.
+Color _sheetColor(WidgetTester tester) {
+  final Finder surface = find.descendant(
+    of: find.byType(SheetContainer),
+    matching: find.byType(ColoredBox),
+  );
+  expect(surface, findsOneWidget);
+
+  return tester.widget<ColoredBox>(surface).color;
+}
+
+/// The fill painted by the first [Container] inside [of].
+Color _paintedColor(WidgetTester tester, Finder of) {
+  final Finder box = find
+      .descendant(of: of, matching: find.byType(Container))
+      .first;
+  final BoxDecoration decoration =
+      tester.widget<Container>(box).decoration! as BoxDecoration;
+
+  return decoration.color!;
+}
+
+void main() {
+  testWidgets('SheetContainer paints a surface-family color, not white', (
+    tester,
+  ) async {
+    await _pumpSheet(tester, const SizedBox(height: 120));
+
+    final Color sheet = _sheetColor(tester);
+
+    // Direct regression: the old fixed white sheet.
+    expect(sheet, isNot(Colors.white));
+    // Behavior: the sheet comes from the scheme's elevation scale, so a new
+    // surface tone does not break this test; dropping out of the scale does.
+    expect(
+      _surfaceFamily(_cs),
+      contains(sheet),
+      reason:
+          'SheetContainer must paint a surface/surfaceContainer color of the '
+          'ColorScheme, not an ad-hoc color.',
+    );
+    // The app only ships a dark theme: a light sheet is a bug even if the
+    // ColorScheme is edited at some point.
+    expect(_relativeLuminance(sheet), lessThan(0.2));
+  });
+
+  testWidgets('drag handle and divider stay visible on the sheet surface', (
+    tester,
+  ) async {
+    await _pumpSheet(
+      tester,
+      const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          SheetDragHandle(),
+          SizedBox(width: 240, child: CustomDivider()),
+        ],
+      ),
+    );
+
+    final Color sheet = _sheetColor(tester);
+    final Color handle = _paintedColor(tester, find.byType(SheetDragHandle));
+    final Color divider = _paintedColor(tester, find.byType(CustomDivider));
+
+    // Computed on AppTheme: kAppTextAccessible is 6.57:1 over
+    // surfaceContainerLowest (#16201B). The old colors were ~1.13:1 for the
+    // #0e1411 handle and ~1.15:1 for the primaryContainer (#1F2C26) divider,
+    // i.e. invisible. Non-text UI needs 3:1 (WCAG 1.4.11).
+    expect(
+      _contrast(handle, sheet),
+      greaterThanOrEqualTo(3.0),
+      reason: 'The drag handle must be visible on the sheet surface.',
+    );
+    expect(
+      _contrast(divider, sheet),
+      greaterThanOrEqualTo(3.0),
+      reason: 'The divider must be visible on the sheet surface.',
+    );
+  });
+}
