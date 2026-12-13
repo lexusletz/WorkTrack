@@ -93,6 +93,41 @@ void main() {
       expect(output, contains('handler boom'));
     });
 
+    test('awaits an async onError and swallows its failure', () async {
+      var handlerFinished = false;
+
+      await expectLater(
+        runNonFatal(
+          'async-handler-boom',
+          () async => throw StateError('task boom'),
+          onError: (error, stackTrace) async {
+            // The await forces the handler to suspend: if `runNonFatal` does
+            // not await the handler, this body has not run yet when it returns
+            // and the flag below stays false.
+            await Future<void>.delayed(Duration.zero);
+            handlerFinished = true;
+            throw StateError('async handler boom');
+          },
+        ),
+        completes,
+      );
+
+      // Proves the handler was awaited, not just started.
+      expect(handlerFinished, isTrue);
+      final output = printed.join('\n');
+      expect(
+        output,
+        contains(
+          'startup: "async-handler-boom" error handler failed (non-fatal)',
+        ),
+      );
+      expect(output, contains('async handler boom'));
+
+      // Drain the event loop: a leaked, unawaited handler future would report
+      // an uncaught error here and fail the test.
+      await Future<void>.delayed(Duration.zero);
+    });
+
     test('does not abort siblings inside Future.wait', () async {
       var fallbackRan = false;
 

@@ -1,19 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 /// Runs [task] without letting a failure escape.
 ///
-/// Startup work that the first frame does not depend on (notifications,
-/// network font preloading, …) must never abort `main()`: an unhandled error
-/// there means the user stares at a blank window. Failures are reported through
-/// [onError] when given, otherwise logged with [debugPrint].
+/// Startup work that must not abort `main()` (notifications, network font
+/// preloading, …) is wrapped here: an unhandled error there means the user
+/// stares at a blank window. Failures are reported through [onError] when
+/// given, otherwise logged with [debugPrint].
 ///
 /// The guarantee is unconditional: a failing [onError] handler is logged and
-/// swallowed too, so callers can use this as an `addPostFrameCallback` body
-/// without a second layer of protection.
+/// swallowed too. [onError] may be synchronous or asynchronous, and an async
+/// handler is awaited before this function returns, so callers can use this as
+/// an `addPostFrameCallback` body without a second layer of protection.
 Future<void> runNonFatal(
   String label,
   Future<void> Function() task, {
-  void Function(Object error, StackTrace stack)? onError,
+  FutureOr<void> Function(Object error, StackTrace stack)? onError,
 }) async {
   try {
     await task();
@@ -24,7 +27,7 @@ Future<void> runNonFatal(
     }
 
     try {
-      onError(error, stackTrace);
+      await onError(error, stackTrace);
     } catch (handlerError, handlerStack) {
       // Reporting must not become a new failure path.
       debugPrint(
