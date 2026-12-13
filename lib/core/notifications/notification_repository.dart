@@ -9,13 +9,22 @@ import '../../l10n/app_localizations.dart';
 class NotificationRepository {
   /// Android notification icon.
   ///
-  /// The resource lives in `android/app/src/main/res`; there are no product
-  /// flavors, and the plugin's own manifest is merged on top of `src/main`, so
-  /// the launcher mipmap is always available in the built APK.
+  /// The resource lives in `android/app/src/main/res` and is available today:
+  /// there are no product flavors and no resource shrinking is configured, and
+  /// the plugin's own manifest is merged on top of `src/main`. If shrinking or
+  /// flavors are ever enabled, revisit this (see `TODOS.md`).
   static const String androidDefaultIcon = '@mipmap/ic_launcher';
 
   /// Channel used for both the "expiring soon" and "expired" reminders.
   static const String reinstallChannelId = 'reinstall_reminder';
+
+  /// SharedPreferences key holding the `millisecondsSinceEpoch` of the
+  /// expiration date the reminder was last scheduled for.
+  ///
+  /// It is written here after a successful schedule *and* pre-written by
+  /// `installationTimestampProvider` on iOS, so both sides must agree on the
+  /// spelling (see `TODOS.md`: it needs a single owner).
+  static const String expirationTimestampKey = 'expiration_timestamp';
 
   static FlutterLocalNotificationsPlugin? _plugin;
   static bool _initialized = false;
@@ -79,8 +88,16 @@ class NotificationRepository {
     }
 
     final prefs = await SharedPreferences.getInstance();
-    final savedExpiration = prefs.getInt('expiration_timestamp');
+    final savedExpiration = prefs.getInt(expirationTimestampKey);
 
+    // Deduplication guard. It keeps repeated calls within one app run (the
+    // post-frame callback plus every installation-timestamp emission) from
+    // rescheduling the same pair of notifications. It is *not* a retry marker:
+    // when a platform call fails the timestamp is not written, so a later call
+    // retries — but only if nobody else pre-wrote the same value first. On iOS
+    // `installationTimestampProvider` writes it on every launch, so this guard
+    // returns before scheduling and the reminder is effectively a no-op today
+    // (tracked in `TODOS.md`).
     if (savedExpiration != null &&
         savedExpiration == expirationDate.millisecondsSinceEpoch) {
       return;
@@ -136,11 +153,11 @@ class NotificationRepository {
         );
       }
     } catch (error, stackTrace) {
-      // The caller is a post-frame callback, so an escaping error would surface
-      // as an unhandled exception with no UI. Android rejects exact alarms when
-      // the permission is withheld (`exact_alarms_not_permitted`) and any other
-      // platform call can fail on a device. The timestamp is deliberately not
-      // written: the next launch retries the schedule.
+      // Android rejects exact alarms when the permission is withheld
+      // (`exact_alarms_not_permitted`) and any other platform call can fail on
+      // a device, so the failure is swallowed here. The timestamp is
+      // deliberately not written: a later call retries, unless something else
+      // has already written this same expiration (see the guard above).
       debugPrint(
         'Reinstall reminder scheduling failed (non-fatal): '
         '$error\n$stackTrace',
@@ -149,7 +166,7 @@ class NotificationRepository {
     }
 
     await prefs.setInt(
-      'expiration_timestamp',
+      expirationTimestampKey,
       expirationDate.millisecondsSinceEpoch,
     );
   }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../utils/startup_guard.dart';
 import 'installation_providers.dart';
 import 'notification_repository.dart';
 
@@ -35,9 +36,16 @@ class _NotificationSchedulerState extends ConsumerState<NotificationScheduler> {
     final l10n = AppLocalizations.of(context);
     if (l10n == null) return;
     final expiration = installTime.add(const Duration(days: 7));
-    await NotificationRepository.scheduleReinstallReminder(
-      expirationDate: expiration,
-      l10n: l10n,
+    // This runs from an `addPostFrameCallback` (and from a provider listener),
+    // neither of which has an error sink: a failing permission request, prefs
+    // read or plugin call would escape as an uncaught async error. The reminder
+    // is best-effort, so it is guarded instead.
+    await runNonFatal(
+      'reinstall_reminder',
+      () => NotificationRepository.scheduleReinstallReminder(
+        expirationDate: expiration,
+        l10n: l10n,
+      ),
     );
   }
 
