@@ -4,17 +4,17 @@
 - **Type:** TODO
 - **Description:** Add an animation when the remote-failed status section appears, so it doesn't just pop in.
 
-## `android/app/build.gradle.kts:29` — `targetSdk`
+## `android/app/build.gradle.kts:66` — `targetSdk`
 - **Type:** TODO
 - **Description:** Revisar las release notes de la API 37 y decidir si se sincroniza `targetSdk` (hoy se queda en `flutter.targetSdkVersion`, 36). `compileSdk = 37` ya está fijado por requisito de los plugins, pero `targetSdk` cambia comportamiento, así que hay que evaluar el comportamiento en runtime antes de subirlo.
-
-## `android/app/build.gradle.kts` — firma de release
-- **Type:** TODO
-- **Description:** Firmar el release con un keystore propio en lugar de las debug keys (`signingConfigs.getByName("debug")`). Requiere secretos en CI y decidir la rotación de la firma publicada. El TODO inline que motiva esta entrada está en `android/app/build.gradle.kts:40`.
 
 ## `.github/workflows/ci.yml` — build de APK en PRs
 - **Type:** TODO
 - **Description:** Añadir un job que compile el APK (`flutter build apk --debug`) en pull requests y pushes a `main`. Hoy el APK solo se compila en tags `v*`, por eso el CI no detectó que la construcción de Android estaba rota (#41).
+
+## `.github/workflows/ci.yml` — versiones de las GitHub Actions
+- **Type:** TODO
+- **Description:** El workflow mantiene `actions/checkout@v4`, `actions/setup-java@v3` y `subosito/flutter-action@v2`. Revisar sus últimas versiones mayores y actualizarlas en un cambio aparte, verificado contra el pin de Flutter `3.50.1` y el toolchain de Android. No se actualizan aquí para no mezclar el endurecimiento de la firma con una migración de CI.
 
 ## `android/app/src/main/AndroidManifest.xml` — notificaciones programadas en Android
 - **Type:** TODO
@@ -48,3 +48,11 @@
 ## `test/core/notifications/` — cobertura del guard de `NotificationScheduler`
 - **Type:** TODO
 - **Description:** `NotificationScheduler` envuelve `scheduleReinstallReminder` en `runNonFatal` (#41), pero ningún test monta el widget ni fuerza `installationTimestampProvider` con un valor, así que quitar ese guard deja la suite en verde (mutación verificada). Añadir un widget test con `installationTimestampProvider` sobrescrito y un camino que falle (permiso/plugin) para fijar que el error no escapa, cuando exista una costura inyectable para el repositorio.
+
+## Release — export/import de datos (#43)
+- **Type:** TODO (**riesgo de release**)
+- **Description:** WorkTrack no tiene exportación/importación de worklogs ni ajustes (#43). Cualquier release que obligue a desinstalar (como la migración de firma de 1.1.0) implica que el usuario pierde sus datos locales. Hasta que #43 aterrice, revisar en cada tag si la actualización requiere reinstalar y documentarlo en `docs/release-notes/<tag>.md`; no dar por hecho que el backup automático de Android protege los datos.
+
+## Release — updater ante una firma distinta o errores de instalación (#44)
+- **Type:** TODO (**riesgo de release**)
+- **Description:** `UpdaterRepository.downloadNewVersion` descarga el APK y llama a `AndroidPackageInstaller.installApk` sin comprobar la firma del paquete y sin tratar los errores de instalación (p. ej. `INSTALL_FAILED_UPDATE_INCOMPATIBLE` cuando la firma cambió): el fallo solo queda en el log y el usuario no recibe ninguna guía. #44 cubre detectarlo y ofrecer desinstalar/reinstalar. Hasta entonces, el aviso de migración del diálogo es meramente informativo: verificar la firma del APK en cada release y anotar este riesgo en las notas de la versión.
