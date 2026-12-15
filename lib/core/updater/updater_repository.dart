@@ -6,6 +6,7 @@ import 'package:flutter_file_downloader/flutter_file_downloader.dart';
 import 'package:logging/logging.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:http/http.dart' as http;
+
 import 'updater_model.dart';
 
 class UpdaterRepository {
@@ -25,7 +26,8 @@ class UpdaterRepository {
     this._packageInfo, {
     http.Client? client,
     this.requestTimeout = const Duration(seconds: 10),
-  }) : _client = client;
+  }) : // The public named `client` parameter is preserved while `_client` stays private.
+       _client = client; // ignore: prefer_initializing_formals
 
   Future<Updater> checkForUpdates() async {
     logger.info("Checking for updates...");
@@ -50,9 +52,8 @@ class UpdaterRepository {
       final downloadUrl = decodedResponse['download_url'] as String;
       final newVersionString = decodedResponse['version'] as String;
 
-      final isNewer = VersionInfo.fromString(
-        newVersionString,
-      ).isNewerThan(currentVersion);
+      final isNewer = VersionInfo.fromString(newVersionString)
+          .isNewerThan(currentVersion);
 
       logger.info("Is there a new version available?: $isNewer");
       logger.info("Current app version: v${_packageInfo.version}");
@@ -120,7 +121,7 @@ class VersionInfo {
 
   VersionInfo(this.major, this.minor, this.patch);
 
-  bool isNewerThan(final VersionInfo other) {
+  bool isNewerThan(VersionInfo other) {
     if (major != other.major) return major > other.major;
     if (minor != other.minor) return minor > other.minor;
     return patch > other.patch;
