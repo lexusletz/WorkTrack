@@ -12,6 +12,7 @@ import 'package:worktrack/core/widgets/spring_bottom_sheet.dart';
 import 'package:worktrack/core/worklog/worklog_model.dart';
 import 'package:worktrack/core/worklog/worklog_providers.dart';
 import 'package:worktrack/features/dashboard/dashboard_screen.dart';
+import 'package:worktrack/features/dashboard/widgets/amounts_section.dart';
 import 'package:worktrack/features/dashboard/widgets/day_cell.dart';
 import 'package:worktrack/features/dashboard/widgets/day_editor_panel.dart';
 import 'package:worktrack/features/dashboard/widgets/month_calendar.dart';
@@ -87,24 +88,46 @@ Future<void> _pumpDashboard(
 
 void main() {
   group('wide dashboard layout', () {
-    testWidgets('uses a 30/70 split with a full-height calendar', (
-      tester,
-    ) async {
-      await _pumpDashboard(tester, size: const Size(1024, 768));
+    for (final size in const <Size>[
+      Size(1024, 768),
+      Size(1280, 800),
+    ]) {
+      testWidgets(
+        '${size.width.toInt()}x${size.height.toInt()} uses a 30/70 split, '
+        '14 px gap and 14 px side margins with a full-height calendar',
+        (tester) async {
+          await _pumpDashboard(tester, size: size);
 
-      final summary = tester.getRect(find.byKey(kDashboardSummaryKey));
-      final calendar = tester.getRect(find.byType(MonthCalendar));
-      final contentWidth = summary.width + calendar.width;
+          final summary = tester.getRect(find.byKey(kDashboardSummaryKey));
+          final calendar = tester.getRect(find.byType(MonthCalendar));
+          final contentWidth =
+              size.width - 2 * kDashboardHorizontalPadding - 14;
+          final gap = calendar.left - summary.right;
 
-      expect(summary.width / contentWidth, closeTo(0.3, 0.01));
-      expect(calendar.width / contentWidth, closeTo(0.7, 0.01));
-      expect(summary.right, closeTo(calendar.left, 0.01));
-      expect(calendar.height, closeTo(768, 0.5));
+          expect(
+            summary.width / contentWidth,
+            closeTo(0.3, 0.01),
+            reason: 'summary must take 30 % of the useful width',
+          );
+          expect(
+            calendar.width / contentWidth,
+            closeTo(0.7, 0.01),
+            reason: 'calendar must take 70 % of the useful width',
+          );
+          expect(gap, closeTo(kDashboardHorizontalPadding, 1));
+          expect(summary.left, closeTo(kDashboardHorizontalPadding, 1));
+          expect(
+            calendar.right,
+            closeTo(size.width - kDashboardHorizontalPadding, 1),
+          );
+          expect(calendar.height, closeTo(size.height, 0.5));
 
-      // #47: no permanent side panel, no reserved gutter for the editor.
-      expect(find.byType(DayEditorPanel), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
+          // #47: no permanent side panel, no reserved gutter for the editor.
+          expect(find.byType(DayEditorPanel), findsNothing);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
 
     testWidgets('tapping a day opens the editor as a bottom sheet', (
       tester,
@@ -161,10 +184,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('600 px wide keeps a 24 px margin around the editor sheet', (
+    testWidgets('600x800 portrait keeps a 24 px margin around the editor sheet', (
       tester,
     ) async {
       await _pumpDashboard(tester, size: const Size(600, 800));
+      expect(
+        find.byKey(kDashboardSummaryKey),
+        findsNothing,
+        reason: '600x800 is portrait, so the dashboard uses the compact layout',
+      );
       expect(find.byType(DayEditorPanel), findsNothing);
 
       await tester.tap(find.byType(DayCell).first);
@@ -198,10 +226,10 @@ void main() {
       expect(barrier.height, closeTo(800, 0.5));
     });
 
-    testWidgets('fits 600x800 at text scale 1.3', (tester) async {
+    testWidgets('800x600 landscape fits at text scale 1.3', (tester) async {
       await _pumpDashboard(
         tester,
-        size: const Size(600, 800),
+        size: const Size(800, 600),
         textScale: 1.3,
       );
 
@@ -214,7 +242,7 @@ void main() {
       expect(find.byType(DayEditorPanel), findsNothing);
       expect(
         tester.getRect(find.byType(MonthCalendar)).height,
-        closeTo(800, 0.5),
+        closeTo(600, 0.5),
       );
     });
 
@@ -252,16 +280,45 @@ void main() {
   });
 
   group('compact dashboard at text scale 1.3', () {
+    testWidgets('portrait tablet 800x1280 stays compact and stacked', (
+      tester,
+    ) async {
+      await _pumpDashboard(tester, size: const Size(800, 1280));
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byKey(kDashboardSummaryKey),
+        findsNothing,
+        reason: 'portrait must not use the wide 30/70 row',
+      );
+      final amounts = tester.getRect(find.byType(AmountsSection));
+      final calendar = tester.getRect(find.byType(MonthCalendar));
+      expect(amounts.bottom, lessThanOrEqualTo(calendar.top));
+      expect(calendar.left, closeTo(kDashboardHorizontalPadding, 1));
+      expect(
+        calendar.right,
+        closeTo(800 - kDashboardHorizontalPadding, 1),
+      );
+      expect(
+        calendar.width,
+        closeTo(800 - 2 * kDashboardHorizontalPadding, 1),
+      );
+      expect(calendar.bottom, lessThanOrEqualTo(1280));
+      expect(find.byType(DayCell), findsWidgets);
+    });
+
     for (final size in const <Size>[
       Size(320, 568),
       Size(360, 800),
       Size(412, 915),
+      Size(600, 800),
     ]) {
       testWidgets('${size.width.toInt()}x${size.height.toInt()} does not '
           'overflow and keeps the calendar on screen', (tester) async {
         await _pumpDashboard(tester, size: size, textScale: 1.3);
 
         expect(tester.takeException(), isNull);
+        expect(find.byKey(kDashboardSummaryKey), findsNothing);
         expect(find.byType(MonthCalendar), findsOneWidget);
         expect(find.byType(DayCell), findsWidgets);
         expect(find.text('ESTIMADO'), findsOneWidget);

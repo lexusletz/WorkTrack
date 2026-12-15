@@ -6,11 +6,16 @@ import 'widgets/amounts_section.dart';
 import 'widgets/month_calendar.dart';
 import 'widgets/dashboard_header.dart';
 
-/// Width at (and above) which the dashboard switches to the wide 30/70 layout.
+/// Width at (and above) which the dashboard switches to the wide 30/70 layout
+/// when the device is in landscape.
 ///
 /// Keep in sync with the breakpoint the rest of the app uses for tablets
 /// (`lib/main.dart` picks orientations from the same 600 px threshold).
 const double kDashboardWideBreakpoint = 600;
+
+/// Horizontal padding applied to the dashboard content, and reused as the gap
+/// between the summary column and the calendar in the wide layout.
+const double kDashboardHorizontalPadding = 14.0;
 
 /// Identifies the scrollable summary column in the wide layout, so tests can
 /// measure the 30/70 split without depending on private types.
@@ -30,9 +35,12 @@ class DashboardScreen extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final bool wide =
+                  MediaQuery.orientationOf(context) == Orientation.landscape &&
                   constraints.maxWidth >= kDashboardWideBreakpoint;
               return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: kDashboardHorizontalPadding,
+                ),
                 child: wide
                     ? const _WideDashboardLayout()
                     : const _CompactDashboardLayout(),
@@ -93,6 +101,7 @@ class _WideDashboardLayout extends StatelessWidget {
             ),
           ),
         ),
+        SizedBox(width: kDashboardHorizontalPadding),
         Expanded(flex: 7, child: MonthCalendar()),
       ],
     );
