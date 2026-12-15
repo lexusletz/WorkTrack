@@ -39,8 +39,6 @@
 
 ### Prioridad media (release e infraestructura)
 
-- Añadir job de CI que compile `flutter build apk --debug` en PRs y pushes a `main` (hoy solo se compila en tags; por eso no se detectó la rotura de #41).
-- Actualizar GitHub Actions deprecadas: `actions/checkout@v4`, `actions/setup-java@v3`, `subosito/flutter-action@v2` (Node 20).
 - Evaluar `targetSdk 37` (hoy 36): revisar release notes de API 37 y comportamiento en runtime antes de sincronizar.
 - `android_package_installer` 0.0.3 y `flutter_file_downloader` 2.1.1 aplican su propio KGP; Flutter avisa de que fallarán en el futuro. Requieren fork, reemplazo o actualización de los mantenedores.
 

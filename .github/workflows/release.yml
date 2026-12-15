@@ -1,0 +1,269 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  # Serialize all releases (not per-tag) so two tags can't race to publish
+  # GitHub releases / push version.json to main in conflicting order.
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  release-preflight:
+    name: Release preflight
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          # Keep credentials available for the origin/main fetch (safe: this job is
+          # read-only; publish job remains the only one with contents: write).
+          persist-credentials: true
+
+      - name: Validate release tag, pubspec version, changelog, and main ancestry
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git fetch origin main:refs/remotes/origin/main
+          ./tool/check-release-version.sh tag "$TAG"
+
+  build-release:
+    name: Build signed release
+    runs-on: ubuntu-latest
+    needs: release-preflight
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Setup WorkTrack toolchain
+        uses: ./.github/actions/setup-worktrack
+
+      - name: Run verification gate
+        run: ./tool/verify.sh
+
+      - name: Re-run release preflight (defense in depth)
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git fetch origin main:refs/remotes/origin/main
+          ./tool/check-release-version.sh tag "$TAG"
+
+      - name: Configure Android release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for secret_name in \
+            ANDROID_KEYSTORE_BASE64 \
+            ANDROID_KEYSTORE_PASSWORD \
+            ANDROID_KEY_ALIAS \
+            ANDROID_KEY_PASSWORD; do
+            if [ -z "${!secret_name:-}" ]; then
+              echo "::error::${secret_name} is empty. Configure all four signing secrets (see docs/release-signing.md)."
+              exit 1
+            fi
+          done
+          umask 077
+          keystore="$RUNNER_TEMP/worktrack-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          if [ ! -s "$keystore" ]; then
+            echo "::error::The decoded keystore is empty."
+            exit 1
+          fi
+          {
+            printf 'storeFile=%s\n' "$keystore"
+            printf 'storePassword=%s\n' "$ANDROID_KEYSTORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$ANDROID_KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$ANDROID_KEY_PASSWORD"
+          } > android/key.properties
+          chmod 600 android/key.properties
+
+      - name: Build APK
+        env:
+          # Fail the build instead of falling back to the debug key.
+          ORG_GRADLE_PROJECT_requireReleaseSigning: 'true'
+        run: flutter build apk --release
+
+      - name: Verify release signature
+        run: |
+          set -euo pipefail
+          expected_fingerprint='81e5838a4531396240b90bd1c38e7ca59db36a30655fe41f79fa8349945e5d95'
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          if [ -z "$sdk" ] || [ ! -d "$sdk/build-tools" ]; then
+            echo "::error::Android SDK build-tools not found (ANDROID_SDK_ROOT/ANDROID_HOME)."
+            exit 1
+          fi
+          apksigner="$(find "$sdk/build-tools" -maxdepth 2 -type f -name apksigner | sort -V | tail -n 1)"
+          if [ -z "$apksigner" ]; then
+            echo "::error::apksigner not found under $sdk/build-tools."
+            exit 1
+          fi
+          certs="$("$apksigner" verify --print-certs build/app/outputs/apk/release/app-release.apk)"
+          printf '%s\n' "$certs"
+          if grep -q 'CN=Android Debug' <<<"$certs"; then
+            echo "::error::The release APK is signed with the Android debug key."
+            exit 1
+          fi
+          if ! grep -q 'CN=WorkTrack' <<<"$certs"; then
+            echo "::error::The release APK is not signed by CN=WorkTrack."
+            exit 1
+          fi
+          fingerprint="$(printf '%s\n' "$certs" | sed -n 's/.*certificate SHA-256 digest: *//p' | head -n 1 | tr 'A-F' 'a-f')"
+          if [ -z "$fingerprint" ]; then
+            echo "::error::Could not read the signing certificate SHA-256 fingerprint."
+            exit 1
+          fi
+          if [ "$fingerprint" != "$expected_fingerprint" ]; then
+            echo "::error::Unexpected signing certificate SHA-256 fingerprint: ${fingerprint}. Expected ${expected_fingerprint}."
+            exit 1
+          fi
+
+      - name: Get the version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: echo "release_version=$TAG" >> "$GITHUB_ENV"
+
+      - name: Rename APK
+        run: mv build/app/outputs/apk/release/app-release.apk "build/app/outputs/apk/release/worktrack_${release_version}.apk"
+
+      - name: Generate release notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: ./tool/release-notes.sh "$TAG" > RELEASE_NOTES.md
+
+      - name: Stage release artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p release-artifacts
+          cp "build/app/outputs/apk/release/worktrack_${release_version}.apk" release-artifacts/
+          cp RELEASE_NOTES.md release-artifacts/
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: worktrack-release-${{ github.ref_name }}
+          path: release-artifacts/
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Remove signing material from the workspace
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/worktrack-release.jks"
+
+  publish-release:
+    name: Publish release
+    runs-on: ubuntu-latest
+    needs:
+      - release-preflight
+      - build-release
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: true
+
+      - name: Download signed release artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: worktrack-release-${{ github.ref_name }}
+          path: release-artifacts/
+
+      - name: Validate release freshness before publishing
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git fetch origin +refs/heads/main:refs/remotes/origin/main --tags
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid release tag format: ${TAG}."
+            exit 1
+          fi
+          if ! tag_commit="$(git rev-parse --verify --quiet "refs/tags/${TAG}^{commit}")"; then
+            echo "::error::Release tag ${TAG} was not found."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$tag_commit" origin/main; then
+            echo "::error::Release tag ${TAG} is no longer an ancestor of origin/main."
+            exit 1
+          fi
+          main_version="$(git show origin/main:pubspec.yaml | sed -n 's/^version:[[:space:]]*\([0-9][^+[:space:]]*\).*/\1/p' | head -n 1)"
+          if [ -z "$main_version" ] || [ "${TAG#v}" != "$main_version" ]; then
+            echo "::error::Release tag ${TAG} does not match the current origin/main pubspec version (${main_version:-missing})."
+            exit 1
+          fi
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        with:
+          files: release-artifacts/worktrack_${{ github.ref_name }}.apk
+          body_path: release-artifacts/RELEASE_NOTES.md
+          fail_on_unmatched_files: true
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Revalidate freshness and generate version.json
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git fetch origin +refs/heads/main:refs/remotes/origin/main --tags
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid release tag format: ${TAG}."
+            exit 1
+          fi
+          if ! tag_commit="$(git rev-parse --verify --quiet "refs/tags/${TAG}^{commit}")"; then
+            echo "::error::Release tag ${TAG} was not found."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$tag_commit" origin/main; then
+            echo "::error::Release tag ${TAG} is no longer an ancestor of origin/main."
+            exit 1
+          fi
+          main_version="$(git show origin/main:pubspec.yaml | sed -n 's/^version:[[:space:]]*\([0-9][^+[:space:]]*\).*/\1/p' | head -n 1)"
+          if [ -z "$main_version" ] || [ "${TAG#v}" != "$main_version" ]; then
+            echo "::error::Release tag ${TAG} does not match the current origin/main pubspec version (${main_version:-missing})."
+            exit 1
+          fi
+          git checkout -B main origin/main
+          cat << EOF > version.json
+          {
+            "version": "$TAG",
+            "download_url": "https://github.com/lexusletz/WorkTrack/releases/latest/download/worktrack_${TAG}.apk"
+          }
+          EOF
+
+      - name: Commit version.json
+        uses: stefanzweifel/git-auto-commit-action@4a55954c782fc1ea30b9056cd3e7a2b40ca8887d # v7.2.0
+        with:
+          commit_message: "Update version.json for new release"
+          commit_options: "--signoff"
+          file_pattern: version.json
+          branch: main
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
