@@ -1,6 +1,6 @@
 # AGENTS.md
 
-WorkTrack is a Flutter (Dart 3.11+, Flutter stable) income/hour tracker. Android + iOS; the in-app updater only works on Android. Data is local-first: worklogs in Hive, settings in SharedPreferences, with an optional (and often unreachable) remote prefs server.
+WorkTrack is a Flutter (Dart 3.14+, Flutter 3.47+) income/hour tracker. Android + iOS; the in-app updater only works on Android. Data is local-first: worklogs in Hive, settings in SharedPreferences, with an optional (and often unreachable) remote prefs server. `permission_handler` 13.1.1 requires Dart 3.12+ and Flutter >=3.44; CI is pinned to Flutter 3.50.1 to validate the Android toolchain.
 
 ## Commands
 
