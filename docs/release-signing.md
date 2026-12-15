@@ -107,7 +107,7 @@ Do not read, print, copy or commit this file. It is already ignored by git; veri
 
 ## 3. GitHub Actions secrets
 
-The release workflow (`.github/workflows/ci.yml`) needs four repository secrets:
+The release workflow (`.github/workflows/release.yml`) needs four repository secrets:
 
 | Secret | Content |
 | --- | --- |
@@ -134,7 +134,7 @@ gh secret set ANDROID_KEYSTORE_PASSWORD < ~/keystores/worktrack-release.pw
 gh secret set ANDROID_KEY_PASSWORD < ~/keystores/worktrack-release.pw
 ```
 
-The CI step validates that all four secrets are non-empty before writing
+The release job validates that all four secrets are non-empty before writing
 `android/key.properties`; a missing alias or password fails the run just like a
 missing keystore.
 
@@ -149,7 +149,7 @@ builds, and deletes both files in an `always()` step.
   so the build still works locally.
 - `-PrequireReleaseSigning=true` (or `ORG_GRADLE_PROJECT_requireReleaseSigning=true`)
   without `key.properties`: the build fails with a `GradleException`. The tag workflow
-  always sets it, so CI can never publish a debug-signed APK.
+  always sets it, so the release workflow can never publish a debug-signed APK.
 
 If you build a release locally without the keystore, treat the APK as a debug artifact
 and do not distribute it.
@@ -212,11 +212,11 @@ install it triggers fails on the signature check, so
 4. Run `./tool/verify.sh` and commit/push `main`.
 5. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 
-CI validates that the tag (without the leading `v`) matches `pubspec.yaml` and points
-to a commit on `main`, signs the APK, verifies `CN=WorkTrack` and the certificate
-fingerprint, builds the notes from the previous tag with `tool/release-notes.sh`,
-publishes the release, and only then updates and commits `version.json` (restricted
-to that file). Do not edit `version.json` by hand.
+The release workflow (`.github/workflows/release.yml`, triggered only by `v*` tags) runs a preflight that validates the tag format, confirms the tag (without the leading `v`) matches `pubspec.yaml`, confirms `lib/core/changelog/changelog.dart` contains the version entry, confirms the tagged commit is an ancestor of `origin/main`, and rejects tags older than the current version on `origin/main`.
+
+The workflow separates the build and publishing trust boundaries. The build job has `contents: read`, does not persist checkout credentials, runs verification and the tag guard, and receives the four signing secrets only in its signing configuration step. It verifies the APK signature and stages only the signed named APK and `RELEASE_NOTES.md` as a 30-day artifact. The publisher is the only job with `contents: write`; it performs no Flutter setup, verification, build, or project scripts. It downloads that exact artifact, rechecks that the tag is still an ancestor of `origin/main` and matches the current `main` pubspec version before creating the GitHub Release, then repeats the workflow-owned freshness check before generating and committing only `version.json` to `main`. The GitHub Release remains ahead of the version-file commit. Do not edit `version.json` by hand.
+
+External GitHub Actions used by CI, release publishing, and the shared toolchain setup are pinned to full commit SHAs with their upstream release tags in comments. Dependabot maintains those mappings and proposes action updates.
 
 ## 9. Roll back a failed release
 
@@ -245,7 +245,7 @@ release first to avoid stale assets.
 
 ## 10. Toolchain pin and regenerating `android/`
 
-CI pins Flutter `3.50.1` (`.github/workflows/ci.yml`) instead of tracking `stable`.
+CI pins Flutter `3.50.1` (shared setup in `.github/actions/setup-worktrack/action.yml`, used by `.github/workflows/ci.yml` and `.github/workflows/release.yml`) instead of tracking `stable`.
 The Android toolchain baseline — AGP `9.3.1`, Gradle `9.5.0`, KGP `2.4.20` and
 `compileSdk = 37` — is validated with that exact version. Bump all of them together
 and re-verify the release build.

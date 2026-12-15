@@ -1,0 +1,41 @@
+name: Setup WorkTrack
+description: Set up Java and Flutter for WorkTrack CI jobs.
+
+inputs:
+  flutter-version:
+    description: Flutter version to install.
+    required: false
+    default: '3.50.1'
+  java-version:
+    description: Java version to install.
+    required: false
+    default: '17'
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Java
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: ${{ inputs.java-version }}
+        cache: gradle
+        cache-dependency-path: |
+          android/**/*.gradle*
+          android/gradle.properties
+          android/gradle/wrapper/gradle-wrapper.properties
+
+    - name: Setup Flutter
+      uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+      with:
+        channel: stable
+        flutter-version: ${{ inputs.flutter-version }}
+        cache: true
+        pub-cache: true
+
+    - name: Show tool versions
+      shell: bash
+      run: |
+        set -euo pipefail
+        flutter --version
+        java -version

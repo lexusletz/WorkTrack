@@ -8,14 +8,6 @@
 - **Type:** TODO
 - **Description:** Revisar las release notes de la API 37 y decidir si se sincroniza `targetSdk` (hoy se queda en `flutter.targetSdkVersion`, 36). `compileSdk = 37` ya está fijado por requisito de los plugins, pero `targetSdk` cambia comportamiento, así que hay que evaluar el comportamiento en runtime antes de subirlo.
 
-## `.github/workflows/ci.yml` — build de APK en PRs
-- **Type:** TODO
-- **Description:** Añadir un job que compile el APK (`flutter build apk --debug`) en pull requests y pushes a `main`. Hoy el APK solo se compila en tags `v*`, por eso el CI no detectó que la construcción de Android estaba rota (#41).
-
-## `.github/workflows/ci.yml` — versiones de las GitHub Actions
-- **Type:** TODO
-- **Description:** El workflow mantiene `actions/checkout@v4`, `actions/setup-java@v3` y `subosito/flutter-action@v2`. Revisar sus últimas versiones mayores y actualizarlas en un cambio aparte, verificado contra el pin de Flutter `3.50.1` y el toolchain de Android. No se actualizan aquí para no mezclar el endurecimiento de la firma con una migración de CI.
-
 ## `android/app/src/main/AndroidManifest.xml` — notificaciones programadas en Android
 - **Type:** TODO
 - **Description:** El guardado de notificaciones ya no revienta el arranque en Android (settings por plataforma + inicializadores no fatales, #41), pero programar recordatorios de verdad sigue sin estar soportado. Solo hace falta si se decide que Android programe notificaciones: añadir los receivers `ScheduledNotificationReceiver` y `ScheduledNotificationBootReceiver`, los permisos `RECEIVE_BOOT_COMPLETED`, `SCHEDULE_EXACT_ALARM`/`USE_EXACT_ALARM` (y pedir el permiso de alarmas exactas en runtime en API 31+), y un `res/raw/keep.xml` que retenga `@mipmap/ic_launcher` bajo R8 para que el recurso del icono no se elimine. `POST_NOTIFICATIONS` **no** hay que declararlo: lo aporta `flutter_local_notifications` (verificado en el APK).

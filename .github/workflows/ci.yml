@@ -1,210 +1,112 @@
-name: Flutter CI/CD
+name: CI
 
 on:
-  push:
-    branches: ['main']
-    tags: ['v*']
   pull_request:
     branches: ['main']
+  push:
+    branches: ['main']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build-and-release:
+  verify:
+    name: Verify
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Full history and tags: release notes are generated from
-          # `<previous-tag>..<tag>` (see tool/release-notes.sh).
-          fetch-depth: 0
-          fetch-tags: true
+          persist-credentials: false
 
-      - name: Validate tag against pubspec
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          tag="${TAG#v}"
-          version="$(sed -n 's/^version:[[:space:]]*\([0-9][^+ ]*\).*/\1/p' pubspec.yaml | head -n 1)"
-          if [ -z "$version" ]; then
-            echo "::error::Could not read the version from pubspec.yaml."
-            exit 1
-          fi
-          if [ "$tag" != "$version" ]; then
-            echo "::error::Tag ${TAG} does not match pubspec version ${version}."
-            exit 1
-          fi
+      - name: Setup WorkTrack toolchain
+        uses: ./.github/actions/setup-worktrack
 
-      - name: Verify tag is on main
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          # Fetch main without --depth: a shallow fetch makes the repository
-          # shallow (checkout already used fetch-depth: 0) and truncates the
-          # history that tool/release-notes.sh walks with `git describe`.
-          # Update the remote-tracking ref explicitly, since a refspec without
-          # a destination would only write FETCH_HEAD.
-          git fetch origin main:refs/remotes/origin/main
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "::error::Tag ${TAG} does not point to a commit on main."
-            exit 1
-          fi
+      - name: Run verification gate
+        run: ./tool/verify.sh
 
-      - name: Setup Java
-        uses: actions/setup-java@v3
+      - name: Check release version metadata
+        run: ./tool/check-release-version.sh version
+
+  build-android-debug:
+    name: Build Android debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          persist-credentials: false
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          # Pinned on purpose: the Android toolchain baseline is validated with
-          # this exact Flutter version (see docs/release-signing.md).
-          flutter-version: '3.50.1'
-          cache: true
+      - name: Setup WorkTrack toolchain
+        uses: ./.github/actions/setup-worktrack
 
-      - name: Install Dependencies
+      - name: Install dependencies
         run: flutter pub get
 
-      - name: Analyze Code
-        run: flutter analyze
+      - name: Build debug APK
+        run: flutter build apk --debug
 
-      - name: Run Tests
-        run: flutter test
-
-      - name: Configure Android release signing
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          for secret_name in \
-            ANDROID_KEYSTORE_BASE64 \
-            ANDROID_KEYSTORE_PASSWORD \
-            ANDROID_KEY_ALIAS \
-            ANDROID_KEY_PASSWORD; do
-            if [ -z "${!secret_name:-}" ]; then
-              echo "::error::${secret_name} is empty. Configure all four signing secrets (see docs/release-signing.md)."
-              exit 1
-            fi
-          done
-          umask 077
-          keystore="$RUNNER_TEMP/worktrack-release.jks"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
-          if [ ! -s "$keystore" ]; then
-            echo "::error::The decoded keystore is empty."
-            exit 1
-          fi
-          {
-            printf 'storeFile=%s\n' "$keystore"
-            printf 'storePassword=%s\n' "$ANDROID_KEYSTORE_PASSWORD"
-            printf 'keyAlias=%s\n' "$ANDROID_KEY_ALIAS"
-            printf 'keyPassword=%s\n' "$ANDROID_KEY_PASSWORD"
-          } > android/key.properties
-          chmod 600 android/key.properties
-
-      - name: Build APK
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          # Fail the build instead of falling back to the debug key.
-          ORG_GRADLE_PROJECT_requireReleaseSigning: 'true'
-        run: flutter build apk --release
-
-      - name: Verify release signature
-        if: startsWith(github.ref, 'refs/tags/')
-        run: |
-          set -euo pipefail
-          expected_fingerprint='81e5838a4531396240b90bd1c38e7ca59db36a30655fe41f79fa8349945e5d95'
-          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
-          if [ -z "$sdk" ] || [ ! -d "$sdk/build-tools" ]; then
-            echo "::error::Android SDK build-tools not found (ANDROID_SDK_ROOT/ANDROID_HOME)."
-            exit 1
-          fi
-          apksigner="$(find "$sdk/build-tools" -maxdepth 2 -type f -name apksigner | sort -V | tail -n 1)"
-          if [ -z "$apksigner" ]; then
-            echo "::error::apksigner not found under $sdk/build-tools."
-            exit 1
-          fi
-          certs="$("$apksigner" verify --print-certs build/app/outputs/apk/release/app-release.apk)"
-          printf '%s\n' "$certs"
-          if printf '%s\n' "$certs" | grep -q 'CN=Android Debug'; then
-            echo "::error::The release APK is signed with the Android debug key."
-            exit 1
-          fi
-          if ! printf '%s\n' "$certs" | grep -q 'CN=WorkTrack'; then
-            echo "::error::The release APK is not signed by CN=WorkTrack."
-            exit 1
-          fi
-          fingerprint="$(printf '%s\n' "$certs" | sed -n 's/.*certificate SHA-256 digest: *//p' | head -n 1 | tr 'A-F' 'a-f')"
-          if [ -z "$fingerprint" ]; then
-            echo "::error::Could not read the signing certificate SHA-256 fingerprint."
-            exit 1
-          fi
-          if [ "$fingerprint" != "$expected_fingerprint" ]; then
-            echo "::error::Unexpected signing certificate SHA-256 fingerprint: ${fingerprint}. Expected ${expected_fingerprint}."
-            exit 1
-          fi
-
-      - name: Get the version
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          TAG: ${{ github.ref_name }}
-        run: echo "release_version=$TAG" >> "$GITHUB_ENV"
-
-      - name: Move APK
-        if: startsWith(github.ref, 'refs/tags/')
-        run: mv build/app/outputs/apk/release/app-release.apk "build/app/outputs/apk/release/worktrack_${release_version}.apk"
-
-      - name: Generate release notes
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          TAG: ${{ github.ref_name }}
-        run: ./tool/release-notes.sh "$TAG" > RELEASE_NOTES.md
-
-      - name: Create Release and Upload APK
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          files: build/app/outputs/apk/release/worktrack_${{ env.release_version }}.apk
-          body_path: RELEASE_NOTES.md
-          fail_on_unmatched_files: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: worktrack-debug-${{ github.sha }}
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 7
+          if-no-files-found: error
 
-      - name: Generate version.json
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          TAG: ${{ github.ref_name }}
+  dependency-review:
+    name: Dependency review
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
+  ci:
+    name: CI
+    runs-on: ubuntu-latest
+    needs:
+      - verify
+      - build-android-debug
+      - dependency-review
+    if: always()
+    steps:
+      - name: Check required job results
         run: |
           set -euo pipefail
-          cat << EOF > version.json
-          {
-            "version": "$TAG",
-            "download_url": "https://github.com/lexusletz/WorkTrack/releases/latest/download/worktrack_${TAG}.apk"
-          }
-          EOF
+          verify_result='${{ needs.verify.result }}'
+          build_result='${{ needs.build-android-debug.result }}'
+          dependency_review_result='${{ needs.dependency-review.result }}'
 
-      - name: Commit changes
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: stefanzweifel/git-auto-commit-action@v7
-        with:
-          commit_message: "Update version.json for new release"
-          commit_options: "--signoff"
-          file_pattern: version.json
-          branch: main
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          printf 'verify: %s\n' "$verify_result"
+          printf 'build-android-debug: %s\n' "$build_result"
+          printf 'dependency-review: %s\n' "$dependency_review_result"
 
-      - name: Remove signing material from the workspace
-        if: always() && startsWith(github.ref, 'refs/tags/')
-        run: |
-          rm -f android/key.properties "$RUNNER_TEMP/worktrack-release.jks"
+          if [ "$verify_result" != "success" ]; then
+            echo "::error::verify job did not succeed (${verify_result})."
+            exit 1
+          fi
+
+          if [ "$build_result" != "success" ]; then
+            echo "::error::build-android-debug job did not succeed (${build_result})."
+            exit 1
+          fi
+
+          if [ "$dependency_review_result" != "success" ] && [ "$dependency_review_result" != "skipped" ]; then
+            echo "::error::dependency-review job did not succeed (${dependency_review_result})."
+            exit 1
+          fi

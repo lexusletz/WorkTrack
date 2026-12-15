@@ -11,7 +11,7 @@ WorkTrack is a Flutter (Dart 3.11+, Flutter stable) income/hour tracker. Android
 - `flutter gen-l10n` — required after editing `lib/l10n/app_*.arb`
 - `flutter analyze` and `flutter test` are the CI gates; run both before finishing. `flutter analyze` must exit 0.
 
-CI (`/.github/workflows/ci.yml`) runs `flutter pub get`, `flutter analyze` and `flutter test` on PRs/pushes to `main`. Release APK builds and `version.json` updates happen only on `v*` tags.
+CI (`/.github/workflows/ci.yml`) runs on PRs/pushes to `main`: it executes `./tool/verify.sh` (pub get, l10n drift, `flutter analyze`, `flutter test`), checks release metadata (`tool/check-release-version.sh version`), and builds a debug Android APK (uploaded as an artifact). Release publishing runs only on `v*` tags via `.github/workflows/release.yml` (preflight + signed release APK + GitHub release + `version.json` auto-commit). Release APK builds and `version.json` updates happen only on `v*` tags.
 
 `flutter analyze` must exit 0 with no issues. `lib/l10n/app_localizations*.dart` is excluded from analysis via `analysis_options.yaml` and must not be hand-edited (regenerate with `flutter gen-l10n`).
 
@@ -59,6 +59,6 @@ CI (`/.github/workflows/ci.yml`) runs `flutter pub get`, `flutter analyze` and `
 
 - Conventional commits (`fix(scope): ...`, `feat: ...`). Branches are `<github-issue-number>-<slug>`; PRs target `main`.
 - Locales are `en` + `es`. Add entries to both ARBs (`app_en.arb` is the template and carries `@...` descriptions), then run `flutter gen-l10n`; generated `lib/l10n/app_localizations*.dart` files are committed.
-- Release flow is tag-driven: tag `vX.Y.Z` on `main` → CI builds the APK, verifies its signature, generates the release notes, creates the GitHub release and uploads the APK, then writes `version.json` and auto-commits it to `main`. Don't manually edit `version.json` outside that flow.
-- Android releases are signed with the project's own keystore, never the debug key; CI fails on purpose when the signing secrets are missing. Keystore generation, `android/key.properties`, CI secrets, fingerprint, backups and the v1.1.0 signature change are documented in [`docs/release-signing.md`](docs/release-signing.md).
+- Release flow is tag-driven: tag `vX.Y.Z` on `main` → the release workflow builds the APK, verifies its signature, generates the release notes, creates the GitHub release and uploads the APK, then writes `version.json` and auto-commits it to `main`. Don't manually edit `version.json` outside that flow.
+- Android releases are signed with the project's own keystore, never the debug key; the release workflow fails on purpose when the signing secrets are missing. Keystore generation, `android/key.properties`, CI secrets, fingerprint, backups and the v1.1.0 signature change are documented in [`docs/release-signing.md`](docs/release-signing.md).
 - `TODOS.md` tracks known TODOs/FIXMEs (Spanish descriptions); check it before re-reporting known issues.
